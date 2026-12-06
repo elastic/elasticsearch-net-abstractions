@@ -8,54 +8,52 @@ using Elastic.Elasticsearch.Ephemeral;
 using Elastic.Elasticsearch.Xunit;
 using Elastic.Transport;
 
-namespace Elastic.Xunit.ExampleComplex
+namespace Elastic.Xunit.ExampleComplex;
+
+internal static class EphemeralClusterExtensions
 {
-	internal static class EphemeralClusterExtensions
-	{
-		private static readonly ConcurrentDictionary<IEphemeralCluster, ElasticsearchClient> Clients = new();
+	private static readonly ConcurrentDictionary<IEphemeralCluster, ElasticsearchClient> Clients = new();
 
-		public static ElasticsearchClient GetOrAddClient(this IEphemeralCluster cluster) =>
-			Clients.GetOrAdd(cluster, c =>
-			{
-				var connectionPool = new StaticNodePool(c.NodesUris());
-				var settings = new ElasticsearchClientSettings(connectionPool);
-				var client = new ElasticsearchClient(settings);
-				return client;
-			});
-	}
-
-	public interface IMyCluster
-	{
-		ElasticsearchClient Client { get; }
-	}
-
-	public abstract class MyClusterBase() : XunitClusterBase(new XunitClusterConfiguration(MyRunOptions.TestVersion)
-	{
-		ShowElasticsearchOutputAfterStarted = false,
-	}), IMyCluster
-	{
-		public ElasticsearchClient Client => this.GetOrAddClient();
-	}
-
-	public class TestCluster : MyClusterBase
-	{
-		protected override void SeedCluster()
+	public static ElasticsearchClient GetOrAddClient(this IEphemeralCluster cluster) =>
+		Clients.GetOrAdd(cluster, c =>
 		{
-			var response = Client.Info();
-		}
-	}
+			var connectionPool = new StaticNodePool(c.NodesUris());
+			var settings = new ElasticsearchClientSettings(connectionPool);
+			var client = new ElasticsearchClient(settings);
+			return client;
+		});
+}
 
-	public class TestGenericCluster : XunitClusterBase<XunitClusterConfiguration>, IMyCluster
+public interface IMyCluster
+{
+	ElasticsearchClient Client { get; }
+}
+
+public abstract class MyClusterBase() : XunitClusterBase(new XunitClusterConfiguration(MyRunOptions.TestVersion)
+{
+	ShowElasticsearchOutputAfterStarted = false,
+}), IMyCluster
+{
+	public ElasticsearchClient Client => this.GetOrAddClient();
+}
+
+public class TestCluster : MyClusterBase
+{
+	protected override void SeedCluster()
 	{
-		public TestGenericCluster() : base(new XunitClusterConfiguration(MyRunOptions.TestVersion))
-		{
-		}
+		var response = Client.Info();
+	}
+}
 
-		public ElasticsearchClient Client => this.GetOrAddClient();
+public class TestGenericCluster : XunitClusterBase<XunitClusterConfiguration>, IMyCluster
+{
+	public TestGenericCluster() : base(new XunitClusterConfiguration(MyRunOptions.TestVersion))
+	{ }
 
-		protected override void SeedCluster()
-		{
-			var response = Client.Info();
-		}
+	public ElasticsearchClient Client => this.GetOrAddClient();
+
+	protected override void SeedCluster()
+	{
+		var response = Client.Info();
 	}
 }

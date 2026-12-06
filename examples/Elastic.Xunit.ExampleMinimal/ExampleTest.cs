@@ -12,49 +12,46 @@ using Xunit;
 // we need to put this assembly attribute in place for xunit to use our custom test execution pipeline
 [assembly: TestFramework("Elastic.Elasticsearch.Xunit.Sdk.ElasticTestFramework", "Elastic.Elasticsearch.Xunit")]
 
-namespace Elastic.Xunit.ExampleMinimal
+namespace Elastic.Xunit.ExampleMinimal;
+
+/// <summary> Declare our cluster that we want to inject into our test classes </summary>
+public class MyTestCluster : XunitClusterBase
 {
-	/// <summary> Declare our cluster that we want to inject into our test classes </summary>
-	public class MyTestCluster : XunitClusterBase
-	{
-		/// <summary>
-		///     We pass our configuration instance to the base class.
-		///     We only configure it to run version 6.2.3 here but lots of additional options are available.
-		/// </summary>
-		public MyTestCluster() : base(new XunitClusterConfiguration("latest-9"))
+	/// <summary>
+	///     We pass our configuration instance to the base class.
+	///     We only configure it to run version 6.2.3 here but lots of additional options are available.
+	/// </summary>
+	public MyTestCluster() : base(new XunitClusterConfiguration("latest-9"))
+	{ }
+}
+
+public class ExampleTest : IClusterFixture<MyTestCluster>
+{
+	public ExampleTest(MyTestCluster cluster) =>
+		// This registers a single client for the cluster's lifetime to be reused and shared.
+		// A client is not directly exposed on a cluster for two reasons
+		//
+		// 1) We do not want to prescribe how to create an instance of the client
+		//
+		// 2) We do not want Elastic.Elasticsearch.Xunit to depend on NEST. Elastic.Elasticsearch.Xunit can start 2.x, 5.x and 6.x clusters
+		//    and NEST Major.x is only tested and supported against Elasticsearch Major.x.
+		//
+		Client = cluster.GetOrAddClient(c =>
 		{
-		}
-	}
+			var nodes = cluster.NodesUris();
+			var connectionPool = new StaticNodePool(nodes);
+			var settings = new ElasticsearchClientSettings(connectionPool).EnableDebugMode();
+			return new ElasticsearchClient(settings);
+		});
 
-	public class ExampleTest : IClusterFixture<MyTestCluster>
+	private ElasticsearchClient Client { get; }
+
+	/// <summary> [I] marks an integration test (like [Fact] would for plain Xunit) </summary>
+	[I]
+	public void SomeTest()
 	{
-		public ExampleTest(MyTestCluster cluster) =>
-			// This registers a single client for the cluster's lifetime to be reused and shared.
-			// A client is not directly exposed on a cluster for two reasons
-			//
-			// 1) We do not want to prescribe how to create an instance of the client
-			//
-			// 2) We do not want Elastic.Elasticsearch.Xunit to depend on NEST. Elastic.Elasticsearch.Xunit can start 2.x, 5.x and 6.x clusters
-			//    and NEST Major.x is only tested and supported against Elasticsearch Major.x.
-			//
-			Client = cluster.GetOrAddClient(c =>
-			{
-				var nodes = cluster.NodesUris();
-				var connectionPool = new StaticNodePool(nodes);
-				var settings = new ElasticsearchClientSettings(connectionPool)
-					.EnableDebugMode();
-				return new ElasticsearchClient(settings);
-			});
+		var rootNodeInfo = Client.Info();
 
-		private ElasticsearchClient Client { get; }
-
-		/// <summary> [I] marks an integration test (like [Fact] would for plain Xunit) </summary>
-		[I]
-		public void SomeTest()
-		{
-			var rootNodeInfo = Client.Info();
-
-			rootNodeInfo.Name.Should().NotBeNullOrEmpty();
-		}
+		rootNodeInfo.Name.Should().NotBeNullOrEmpty();
 	}
 }

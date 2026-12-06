@@ -10,12 +10,12 @@ using static Elastic.Elasticsearch.Ephemeral.ClusterAuthentication;
 using static Elastic.Elasticsearch.Ephemeral.ClusterFeatures;
 using HttpMethod = Elastic.Transport.HttpMethod;
 
-
 var config = new EphemeralClusterConfiguration("latest-9");
 using var cluster = new EphemeralCluster(config);
 
 var exitEvent = new ManualResetEvent(false);
-Console.CancelKeyPress += (sender, eventArgs) => {
+Console.CancelKeyPress += (sender, eventArgs) =>
+{
 	cluster.Dispose();
 	eventArgs.Cancel = true;
 	exitEvent.Set();
@@ -27,9 +27,7 @@ var transportConfig = new TransportConfiguration(pool, productRegistration: Elas
 {
 	Authentication = new BasicAuthentication(Admin.Username, Admin.Password),
 	ServerCertificateValidationCallback = CertificateValidations.AllowAll,
-	ProxyAddress = cluster.DetectedProxy == DetectedProxySoftware.None
-		? null
-		: "http://localhost:8080"
+	ProxyAddress = cluster.DetectedProxy == DetectedProxySoftware.None ? null : "http://localhost:8080"
 };
 
 var transport = new DistributedTransport(transportConfig);

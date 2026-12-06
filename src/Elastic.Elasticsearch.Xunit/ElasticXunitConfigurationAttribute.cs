@@ -18,5 +18,6 @@ public class ElasticXunitConfigurationAttribute : PartitionOptionsAttribute
 	/// <param name="type">
 	/// A type deriving from <see cref="ElasticXunitRunOptions" /> that specifies the run options
 	/// </param>
-	public ElasticXunitConfigurationAttribute(Type type) : base(type) { }
+	public ElasticXunitConfigurationAttribute(Type type) : base(type)
+	{ }
 }

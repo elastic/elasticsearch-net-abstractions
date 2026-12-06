@@ -6,13 +6,12 @@ using Elastic.Clients.Elasticsearch;
 using Elastic.Elasticsearch.Ephemeral;
 using Elastic.Elasticsearch.Xunit.XunitPlumbing;
 
-namespace Elastic.Xunit.ExampleComplex
+namespace Elastic.Xunit.ExampleComplex;
+
+public abstract class ClusterTestClassBase<TCluster>(
+	TCluster cluster
+) : IClusterFixture<TCluster> where TCluster : IEphemeralCluster<EphemeralClusterConfiguration>, IMyCluster, new()
 {
-	public abstract class ClusterTestClassBase<TCluster>(TCluster cluster)
-		: IClusterFixture<TCluster>
-		where TCluster : IEphemeralCluster<EphemeralClusterConfiguration>, IMyCluster, new()
-	{
-		public TCluster Cluster { get; } = cluster;
-		public ElasticsearchClient Client => Cluster.Client;
-	}
+	public TCluster Cluster { get; } = cluster;
+	public ElasticsearchClient Client => Cluster.Client;
 }

@@ -5,12 +5,10 @@
 using Elastic.Elasticsearch.Ephemeral;
 using Elastic.Elasticsearch.Managed;
 
-namespace Elastic.Elasticsearch.Xunit.XunitPlumbing
+namespace Elastic.Elasticsearch.Xunit.XunitPlumbing;
+
+// ReSharper disable once UnusedTypeParameter
+// used by the runner to new() the proper cluster
+public interface IClusterFixture<out TCluster> where TCluster : ICluster<EphemeralClusterConfiguration>, new()
 {
-	// ReSharper disable once UnusedTypeParameter
-	// used by the runner to new() the proper cluster
-	public interface IClusterFixture<out TCluster>
-		where TCluster : ICluster<EphemeralClusterConfiguration>, new()
-	{
-	}
 }

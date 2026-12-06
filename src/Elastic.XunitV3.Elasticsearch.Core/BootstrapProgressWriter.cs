@@ -50,8 +50,14 @@ internal sealed class BootstrapProgressWriter : IConsoleLineHandler
 	{
 		_clusterName = clusterName;
 		_location = location;
-		_out = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
-		_err = new StreamWriter(Console.OpenStandardError()) { AutoFlush = true };
+		_out = new StreamWriter(Console.OpenStandardOutput())
+		{
+			AutoFlush = true
+		};
+		_err = new StreamWriter(Console.OpenStandardError())
+		{
+			AutoFlush = true
+		};
 		_stopwatch = Stopwatch.StartNew();
 		_timer = new Timer(WriteProgress, null, TimeSpan.Zero, interval);
 	}
@@ -76,7 +82,8 @@ internal sealed class BootstrapProgressWriter : IConsoleLineHandler
 	private void WriteProgress(object state)
 	{
 		var last = _lastLine;
-		if (last == null) return;
+		if (last == null)
+			return;
 
 		var elapsed = _stopwatch.Elapsed;
 		var seconds = (int)elapsed.TotalSeconds;
@@ -91,15 +98,13 @@ internal sealed class BootstrapProgressWriter : IConsoleLineHandler
 		_out.WriteLine();
 		_out.WriteLine();
 		var line = Truncate(last, 120);
-		var parsed = LineOutParser.TryParse(last,
-			out var date, out var level, out var section, out var node, out var message, out _);
+		var parsed = LineOutParser.TryParse(last, out var date, out var level, out var section, out var node, out var message, out _);
 
 		if (parsed)
 			AnsiConsoleLineWriter.WriteParsed(_out, date, level, section, node, message);
 		else if (ExceptionLineParser.TryParseCause(line, out var cause, out var causeMessage))
 			AnsiConsoleLineWriter.WriteCausedBy(_out, cause, causeMessage);
-		else if (ExceptionLineParser.TryParseStackTrace(line, out var at, out var method,
-			         out var file, out var jar))
+		else if (ExceptionLineParser.TryParseStackTrace(line, out var at, out var method, out var file, out var jar))
 			AnsiConsoleLineWriter.WriteStackTrace(_out, at, method, file, jar);
 		else
 			AnsiConsoleLineWriter.WriteRaw(_out, false, line);
@@ -107,8 +112,7 @@ internal sealed class BootstrapProgressWriter : IConsoleLineHandler
 		_out.WriteLine();
 	}
 
-	private static string Truncate(string value, int maxLength) =>
-		value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength - 3), "...");
+	private static string Truncate(string value, int maxLength) => value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength - 3), "...");
 
 	private static string Color(string ansi) => UseColor ? ansi : "";
 	private static string Reset => UseColor ? "\x1b[0m" : "";

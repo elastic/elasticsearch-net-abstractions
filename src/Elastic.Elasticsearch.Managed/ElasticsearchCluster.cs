@@ -6,5 +6,4 @@ using Elastic.Elasticsearch.Managed.Configuration;
 
 namespace Elastic.Elasticsearch.Managed;
 
-public class ElasticsearchCluster(ClusterConfiguration clusterConfiguration)
-	: ClusterBase(clusterConfiguration);
+public class ElasticsearchCluster(ClusterConfiguration clusterConfiguration) : ClusterBase(clusterConfiguration);

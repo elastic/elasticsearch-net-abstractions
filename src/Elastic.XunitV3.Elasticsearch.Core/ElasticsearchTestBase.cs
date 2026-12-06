@@ -10,9 +10,9 @@ namespace Elastic.XunitV3.Elasticsearch.Core;
 ///     a protected property. Not required — users can implement <see cref="IClusterFixture{TCluster}" />
 ///     directly and use primary constructor injection.
 /// </summary>
-public abstract class ElasticsearchTestBase<TCluster>(TCluster cluster)
-	: IClusterFixture<TCluster>
-	where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
+public abstract class ElasticsearchTestBase<TCluster>(
+	TCluster cluster
+) : IClusterFixture<TCluster> where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
 {
 	protected TCluster Cluster { get; } = cluster;
 }

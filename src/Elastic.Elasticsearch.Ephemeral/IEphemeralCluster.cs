@@ -6,17 +6,15 @@ using System;
 using System.Collections.Generic;
 using Elastic.Elasticsearch.Managed;
 
-namespace Elastic.Elasticsearch.Ephemeral
-{
-	public interface IEphemeralCluster : ICluster
-	{
-		ICollection<Uri> NodesUris(string hostName = null);
-		string GetCacheFolderName();
-		bool CachingAndCachedHomeExists();
-	}
+namespace Elastic.Elasticsearch.Ephemeral;
 
-	public interface IEphemeralCluster<out TConfiguration> : IEphemeralCluster, ICluster<TConfiguration>
-		where TConfiguration : EphemeralClusterConfiguration
-	{
-	}
+public interface IEphemeralCluster : ICluster
+{
+	ICollection<Uri> NodesUris(string hostName = null);
+	string GetCacheFolderName();
+	bool CachingAndCachedHomeExists();
+}
+
+public interface IEphemeralCluster<out TConfiguration> : IEphemeralCluster, ICluster<TConfiguration> where TConfiguration : EphemeralClusterConfiguration
+{
 }

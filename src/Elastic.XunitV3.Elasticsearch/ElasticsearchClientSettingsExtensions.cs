@@ -18,9 +18,6 @@ public static class ElasticsearchClientSettingsExtensions
 	///     <c>XunitTestOutputWriter</c> so that request/response logs appear
 	///     in the current test's output.
 	/// </summary>
-	public static ElasticsearchClientSettings WireXunitOutput(
-		this ElasticsearchClientSettings settings, TextWriter output) =>
-		settings
-			.EnableDebugMode()
-			.OnRequestCompleted(call => output.WriteLine(call.DebugInformation));
+	public static ElasticsearchClientSettings WireXunitOutput(this ElasticsearchClientSettings settings, TextWriter output) =>
+		settings.EnableDebugMode().OnRequestCompleted(call => output.WriteLine(call.DebugInformation));
 }

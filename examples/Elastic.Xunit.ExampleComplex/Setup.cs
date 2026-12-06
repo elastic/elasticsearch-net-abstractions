@@ -10,21 +10,20 @@ using Xunit;
 [assembly: TestFramework("Elastic.Elasticsearch.Xunit.Sdk.ElasticTestFramework", "Elastic.Elasticsearch.Xunit")]
 [assembly: ElasticXunitConfiguration(typeof(MyRunOptions))]
 
-namespace Elastic.Xunit.ExampleComplex
-{
-	/// <summary>
-	///     Allows us to control the custom xunit test pipeline
-	/// </summary>
-	public class MyRunOptions : ElasticXunitRunOptions
-	{
-		public MyRunOptions()
-		{
-			RunUnitTests = true;
-			RunIntegrationTests = true;
-			IntegrationTestsMayUseAlreadyRunningNode = true;
-			Version = TestVersion;
-		}
+namespace Elastic.Xunit.ExampleComplex;
 
-		public static ElasticVersion TestVersion { get; } = "latest-8";
+/// <summary>
+///     Allows us to control the custom xunit test pipeline
+/// </summary>
+public class MyRunOptions : ElasticXunitRunOptions
+{
+	public MyRunOptions()
+	{
+		RunUnitTests = true;
+		RunIntegrationTests = true;
+		IntegrationTestsMayUseAlreadyRunningNode = true;
+		Version = TestVersion;
 	}
+
+	public static ElasticVersion TestVersion { get; } = "latest-8";
 }

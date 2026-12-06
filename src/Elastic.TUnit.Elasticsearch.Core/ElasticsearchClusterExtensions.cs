@@ -23,8 +23,7 @@ public static class ElasticsearchClusterExtensions
 	/// <param name="getOrAdd">A delegate to create a client, given the cluster to create it for.</param>
 	/// <typeparam name="T">The type of the client.</typeparam>
 	/// <returns>An instance of a client.</returns>
-	public static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, T> getOrAdd) =>
-		(T)Clients.GetOrAdd(cluster, c => getOrAdd(c));
+	public static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, T> getOrAdd) => (T)Clients.GetOrAdd(cluster, c => getOrAdd(c));
 
 	/// <summary>
 	///     Gets a client for the cluster if one exists, or creates a new client if one doesn't.

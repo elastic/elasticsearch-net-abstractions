@@ -6,17 +6,16 @@ using Elastic.Elasticsearch.Xunit;
 using Elastic.Elasticsearch.Xunit.XunitPlumbing;
 using FluentAssertions;
 
-namespace Elastic.Xunit.ExampleComplex
+namespace Elastic.Xunit.ExampleComplex;
+
+[SkipVersion("<6.3.0", "")]
+public class TestWithoutClusterFixture
 {
-	[SkipVersion("<6.3.0", "")]
-	public class TestWithoutClusterFixture
+	[I]
+	public void Test()
 	{
-		[I]
-		public void Test()
-		{
-			(1 + 1).Should().Be(2);
-			var info = ElasticXunitRunner.CurrentCluster.GetOrAddClient().Info();
-			info.Name.Should().NotBeNullOrWhiteSpace();
-		}
+		(1 + 1).Should().Be(2);
+		var info = ElasticXunitRunner.CurrentCluster.GetOrAddClient().Info();
+		info.Name.Should().NotBeNullOrWhiteSpace();
 	}
 }

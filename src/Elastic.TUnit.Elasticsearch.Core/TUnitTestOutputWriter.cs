@@ -25,21 +25,15 @@ internal sealed class TUnitTestOutputWriter : TextWriter
 
 	public override Encoding Encoding => Encoding.UTF8;
 
-	public override void Write(char value) =>
-		TestContext.Current?.OutputWriter?.Write(value);
+	public override void Write(char value) => TestContext.Current?.OutputWriter?.Write(value);
 
-	public override void Write(string value) =>
-		TestContext.Current?.OutputWriter?.Write(value);
+	public override void Write(string value) => TestContext.Current?.OutputWriter?.Write(value);
 
-	public override void WriteLine(string value) =>
-		TestContext.Current?.OutputWriter?.WriteLine(value);
+	public override void WriteLine(string value) => TestContext.Current?.OutputWriter?.WriteLine(value);
 
-	public override void WriteLine() =>
-		TestContext.Current?.OutputWriter?.WriteLine();
+	public override void WriteLine() => TestContext.Current?.OutputWriter?.WriteLine();
 
-	public override Task WriteAsync(string value) =>
-		TestContext.Current?.OutputWriter?.WriteAsync(value) ?? Task.CompletedTask;
+	public override Task WriteAsync(string value) => TestContext.Current?.OutputWriter?.WriteAsync(value) ?? Task.CompletedTask;
 
-	public override Task WriteLineAsync(string value) =>
-		TestContext.Current?.OutputWriter?.WriteLineAsync(value) ?? Task.CompletedTask;
+	public override Task WriteLineAsync(string value) => TestContext.Current?.OutputWriter?.WriteLineAsync(value) ?? Task.CompletedTask;
 }

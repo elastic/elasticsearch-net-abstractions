@@ -16,86 +16,98 @@ using Elastic.Transport;
 using static Elastic.Elasticsearch.Ephemeral.ClusterFeatures;
 using HttpMethod = System.Net.Http.HttpMethod;
 
-namespace ScratchPad
+namespace ScratchPad;
+
+public static class Program
 {
-	public static class Program
+	private static HttpClient HttpClient { get; } = new HttpClient() { };
+
+	public static int Main()
 	{
-		private static HttpClient HttpClient { get; } = new HttpClient() { };
+		ResolveVersions();
+		//ManualConfigRun();
+		//ValidateCombinations.Run();
+		return 0;
+	}
 
-		public static int Main()
+	private static void ManualConfigRun()
+	{
+		ElasticVersion version = "latest";
+
+		var plugins = new ElasticsearchPlugins(ElasticsearchPlugin.IngestGeoIp, ElasticsearchPlugin.IngestAttachment);
+		var features = Security | XPack | SSL;
+		var config = new EphemeralClusterConfiguration(version, features, plugins, 1)
 		{
-			ResolveVersions();
-			//ManualConfigRun();
-			//ValidateCombinations.Run();
-			return 0;
-		}
+			AutoWireKnownProxies = true,
+			ShowElasticsearchOutputAfterStarted = true,
+			CacheEsHomeInstallation = false,
+			TrialMode = XPackTrialMode.Trial,
+			NoCleanupAfterNodeStopped = false,
+		};
 
-		private static void ManualConfigRun()
+		using (var cluster = new EphemeralCluster(config))
 		{
-			ElasticVersion version = "latest";
+			cluster.Start();
 
-			var plugins =
-				new ElasticsearchPlugins(ElasticsearchPlugin.IngestGeoIp, ElasticsearchPlugin.IngestAttachment);
-			var features = Security | XPack | SSL;
-			var config = new EphemeralClusterConfiguration(version, features, plugins, 1)
+			var nodes = cluster.NodesUris();
+			var connectionPool = new StaticNodePool(nodes);
+			var settings = new ElasticsearchClientSettings(connectionPool).EnableDebugMode();
+			if (config.EnableSecurity)
 			{
-				AutoWireKnownProxies = true,
-				ShowElasticsearchOutputAfterStarted = true,
-				CacheEsHomeInstallation = false,
-				TrialMode = XPackTrialMode.Trial,
-				NoCleanupAfterNodeStopped = false,
-			};
-
-			using (var cluster = new EphemeralCluster(config))
-			{
-				cluster.Start();
-
-				var nodes = cluster.NodesUris();
-				var connectionPool = new StaticNodePool(nodes);
-				var settings = new ElasticsearchClientSettings(connectionPool).EnableDebugMode();
-				if (config.EnableSecurity)
-				{
-					settings = settings.Authentication(
-						new BasicAuthentication(ClusterAuthentication.Admin.Username, ClusterAuthentication.Admin.Password)
-					);
-				}
-
-				if (config.EnableSsl)
-					settings = settings.ServerCertificateValidationCallback(CertificateValidations.AllowAll);
-
-				var client = new ElasticsearchClient(settings);
-
-				var clusterConfiguration = new Dictionary<string, object>()
-				{
-					{"cluster.routing.use_adaptive_replica_selection", true},
-					{"cluster.remote.remote-cluster.seeds", "127.0.0.1:9300"}
-				};
-
-
-				Console.Write(client.Xpack.Info().DebugInformation);
-				Console.WriteLine("Press any key to exit");
-				Console.ReadKey();
-				Console.WriteLine("Exitting..");
+				settings = settings.Authentication(new BasicAuthentication(ClusterAuthentication.Admin.Username, ClusterAuthentication.Admin.Password));
 			}
 
-			Console.WriteLine("Done!");
+			if (config.EnableSsl)
+				settings = settings.ServerCertificateValidationCallback(CertificateValidations.AllowAll);
+
+			var client = new ElasticsearchClient(settings);
+
+			var clusterConfiguration = new Dictionary<string, object>()
+			{
+				{
+					"cluster.routing.use_adaptive_replica_selection",
+					true
+				},
+				{
+					"cluster.remote.remote-cluster.seeds",
+					"127.0.0.1:9300"
+				}
+			};
+
+
+			Console.Write(client.Xpack.Info().DebugInformation);
+			Console.WriteLine("Press any key to exit");
+			Console.ReadKey();
+			Console.WriteLine("Exitting..");
 		}
 
-		private static void ResolveVersions()
-		{
-			var versions = new[]
-			{
-				"latest-9", "latest-8", "7.0.0-beta1", "6.6.1", "latest-7", "latest", "7.0.0", "7.4.0-SNAPSHOT",
-				"957e3089:7.2.0"
-			};
-			//versions = new[] {"latest-7"};
-			var products = new Product[]
-			{
-				Product.Elasticsearch, Product.Kibana, Product.ElasticsearchPlugin(ElasticsearchPlugin.AnalysisIcu)
-			};
-			var x = SnapshotApiResolver.AvailableVersions.Value;
+		Console.WriteLine("Done!");
+	}
 
-			foreach (var v in versions)
+	private static void ResolveVersions()
+	{
+		var versions = new[]
+		{
+			"latest-9",
+			"latest-8",
+			"7.0.0-beta1",
+			"6.6.1",
+			"latest-7",
+			"latest",
+			"7.0.0",
+			"7.4.0-SNAPSHOT",
+			"957e3089:7.2.0"
+		};
+		//versions = new[] {"latest-7"};
+		var products = new Product[]
+		{
+			Product.Elasticsearch,
+			Product.Kibana,
+			Product.ElasticsearchPlugin(ElasticsearchPlugin.AnalysisIcu)
+		};
+		var x = SnapshotApiResolver.AvailableVersions.Value;
+
+		foreach (var v in versions)
 			foreach (var p in products)
 			{
 				var r = ElasticVersion.From(v);
@@ -109,10 +121,10 @@ namespace ScratchPad
 				Console.ForegroundColor = ConsoleColor.White;
 				Console.WriteLine($"\t{a?.BuildHash}");
 				Console.ForegroundColor = ConsoleColor.Blue;
-//                    Console.WriteLine($"\t{a.Archive}");
-//                    Console.WriteLine($"\t{r.ArtifactBuildState}");
-//                    Console.WriteLine($"\t{a.FolderInZip}");
-//                    Console.WriteLine($"\tfolder: {a.LocalFolderName}");
+				//                    Console.WriteLine($"\t{a.Archive}");
+				//                    Console.WriteLine($"\t{r.ArtifactBuildState}");
+				//                    Console.WriteLine($"\t{a.FolderInZip}");
+				//                    Console.WriteLine($"\tfolder: {a.LocalFolderName}");
 				if (a == null)
 				{
 					Console.ForegroundColor = ConsoleColor.Red;
@@ -131,18 +143,22 @@ namespace ScratchPad
 					// ignored, best effort but does not take into account proxies or other bits that might prevent the check
 				}
 
-				if (found) continue;
+				if (found)
+					continue;
 				Console.ForegroundColor = ConsoleColor.Red;
 				Console.WriteLine("\tArtifact not found");
 			}
-		}
+	}
 
-		public static bool HeadReturns200OnDownloadUrl(string url)
+	public static bool HeadReturns200OnDownloadUrl(string url)
+	{
+		var message = new HttpRequestMessage
 		{
-			var message = new HttpRequestMessage {Method = HttpMethod.Head, RequestUri = new Uri(url)};
+			Method = HttpMethod.Head,
+			RequestUri = new Uri(url)
+		};
 
-			using (var response = HttpClient.SendAsync(message).GetAwaiter().GetResult())
-				return response.StatusCode == HttpStatusCode.OK;
-		}
+		using (var response = HttpClient.SendAsync(message).GetAwaiter().GetResult())
+			return response.StatusCode == HttpStatusCode.OK;
 	}
 }

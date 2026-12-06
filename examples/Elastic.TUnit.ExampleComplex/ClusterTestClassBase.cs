@@ -6,8 +6,7 @@ using Elastic.TUnit.Elasticsearch.Core;
 
 namespace Elastic.TUnit.ExampleComplex;
 
-public abstract class ClusterTestClassBase<TCluster>(TCluster cluster)
-	where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
+public abstract class ClusterTestClassBase<TCluster>(TCluster cluster) where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
 {
 	protected TCluster Cluster { get; } = cluster;
 }

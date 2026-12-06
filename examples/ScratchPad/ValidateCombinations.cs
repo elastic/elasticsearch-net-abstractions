@@ -9,27 +9,32 @@ using Elastic.Elasticsearch.Ephemeral.Plugins;
 using Elastic.Stack.ArtifactsApi.Products;
 using Elastic.Transport;
 
-namespace ScratchPad
-{
-	public static class ValidateCombinations
-	{
-		public static void Run()
-		{
-			var plugins =
-				new ElasticsearchPlugins(ElasticsearchPlugin.IngestGeoIp, ElasticsearchPlugin.AnalysisKuromoji);
-			var versions = new string[]
-			{
-				"7.0.0-beta1", "latest", "latest-7", "latest-6", "957e3089:7.2.0", "6.6.1", "5.6.15"
-			};
-			var features = new[]
-			{
-				ClusterFeatures.None,
-//				ClusterFeatures.XPack,
-//				ClusterFeatures.XPack | ClusterFeatures.Security,
-				ClusterFeatures.XPack | ClusterFeatures.SSL | ClusterFeatures.Security
-			};
+namespace ScratchPad;
 
-			foreach (var v in versions)
+public static class ValidateCombinations
+{
+	public static void Run()
+	{
+		var plugins = new ElasticsearchPlugins(ElasticsearchPlugin.IngestGeoIp, ElasticsearchPlugin.AnalysisKuromoji);
+		var versions = new string[]
+		{
+			"7.0.0-beta1",
+			"latest",
+			"latest-7",
+			"latest-6",
+			"957e3089:7.2.0",
+			"6.6.1",
+			"5.6.15"
+		};
+		var features = new[]
+		{
+			ClusterFeatures.None,
+			//				ClusterFeatures.XPack,
+			//				ClusterFeatures.XPack | ClusterFeatures.Security,
+			ClusterFeatures.XPack | ClusterFeatures.SSL | ClusterFeatures.Security
+		};
+
+		foreach (var v in versions)
 			foreach (var f in features)
 			{
 				Console.Clear();
@@ -38,7 +43,10 @@ namespace ScratchPad
 				Console.WriteLine($"{v} {f}");
 
 				Console.ForegroundColor = reset;
-				var config = new EphemeralClusterConfiguration(v, f, plugins, 1) {AutoWireKnownProxies = true,};
+				var config = new EphemeralClusterConfiguration(v, f, plugins, 1)
+				{
+					AutoWireKnownProxies = true,
+				};
 
 				using var cluster = new EphemeralCluster(config);
 				try
@@ -50,9 +58,7 @@ namespace ScratchPad
 					var settings = new ElasticsearchClientSettings(connectionPool).EnableDebugMode();
 					if (config.EnableSecurity)
 					{
-						settings = settings.Authentication(
-							new BasicAuthentication(ClusterAuthentication.Admin.Username, ClusterAuthentication.Admin.Password)
-						);
+						settings = settings.Authentication(new BasicAuthentication(ClusterAuthentication.Admin.Username, ClusterAuthentication.Admin.Password));
 					}
 					if (config.EnableSsl)
 						settings = settings.ServerCertificateValidationCallback(CertificateValidations.AllowAll);
@@ -74,7 +80,6 @@ namespace ScratchPad
 				}
 			}
 
-			Console.WriteLine("Done!");
-		}
+		Console.WriteLine("Done!");
 	}
 }

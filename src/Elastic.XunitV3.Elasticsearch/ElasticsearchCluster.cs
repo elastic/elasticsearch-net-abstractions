@@ -26,20 +26,14 @@ namespace Elastic.XunitV3.Elasticsearch;
 /// </summary>
 public class ElasticsearchCluster : ElasticsearchCluster<ElasticsearchConfiguration>
 {
-	public ElasticsearchCluster(string version)
-		: base(new ElasticsearchConfiguration(version))
-	{
-	}
+	public ElasticsearchCluster(string version) : base(new ElasticsearchConfiguration(version))
+	{ }
 
-	public ElasticsearchCluster(ElasticVersion version)
-		: base(new ElasticsearchConfiguration(version))
-	{
-	}
+	public ElasticsearchCluster(ElasticVersion version) : base(new ElasticsearchConfiguration(version))
+	{ }
 
-	public ElasticsearchCluster(ElasticsearchConfiguration configuration)
-		: base(configuration)
-	{
-	}
+	public ElasticsearchCluster(ElasticsearchConfiguration configuration) : base(configuration)
+	{ }
 
 	/// <summary>
 	///     A default <see cref="ElasticsearchClient" /> configured with debug mode
@@ -49,14 +43,14 @@ public class ElasticsearchCluster : ElasticsearchCluster<ElasticsearchConfigurat
 	///     configured automatically.
 	///     Override to customize connection settings, authentication, serialization, etc.
 	/// </summary>
-	public virtual ElasticsearchClient Client => this.GetOrAddClient((c, output) =>
-	{
-		var settings = new ElasticsearchClientSettings(new StaticNodePool(c.NodesUris()))
-			.WireXunitOutput(output);
+	public virtual ElasticsearchClient Client =>
+		this.GetOrAddClient((c, output) =>
+		{
+			var settings = new ElasticsearchClientSettings(new StaticNodePool(c.NodesUris())).WireXunitOutput(output);
 
-		if (ExternalApiKey != null)
-			settings = settings.Authentication(new ApiKey(ExternalApiKey));
+			if (ExternalApiKey != null)
+				settings = settings.Authentication(new ApiKey(ExternalApiKey));
 
-		return new ElasticsearchClient(settings);
-	});
+			return new ElasticsearchClient(settings);
+		});
 }

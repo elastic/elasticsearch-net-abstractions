@@ -19,7 +19,8 @@ public class SkipVersionAttribute : Attribute
 		Reason = reason;
 		Ranges = string.IsNullOrEmpty(skipVersionRangesSeparatedByComma)
 			? new List<SemVer.Range>()
-			: skipVersionRangesSeparatedByComma.Split(',')
+			: skipVersionRangesSeparatedByComma
+				.Split(',')
 				.Select(r => r.Trim())
 				.Where(r => !string.IsNullOrWhiteSpace(r))
 				.Select(r => new SemVer.Range(r))
