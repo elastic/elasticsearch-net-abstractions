@@ -1,0 +1,36 @@
+# Version updates for what the repository builds and runs with.
+# The packages below are left out on purpose: their version is the lowest one that every target framework accepts, and it is
+# what a consumer's project resolves to. A bump raises that floor for everyone who uses the libraries, so it is a decision
+# for a pull request, not a bot.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: System.Text.Json
+      - dependency-name: System.Runtime.InteropServices.RuntimeInformation
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+      - ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"

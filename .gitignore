@@ -31,6 +31,7 @@ test-results/*
 *.DotSettings
 obj/
 [Rr]elease*/
+!.claude/skills/releasing/
 _ReSharper*/
 _NCrunch*/
 [Tt]est[Rr]esult*

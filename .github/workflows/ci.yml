@@ -2,7 +2,7 @@ name: Always be deploying
 
 on:
   pull_request:
-    paths-ignore: 
+    paths-ignore:
       - 'README.md'
       - '.editorconfig'
   push:
@@ -10,34 +10,76 @@ on:
       - 'README.md'
       - '.editorconfig'
     branches:
-      - master 
-    tags:
-      - "*.*.*"
+      - main
+  # Publishing a draft from release-drafter creates the tag and starts this run: it builds the tag and pushes the packages
+  # to nuget.org.
+  release:
+    types: [published]
+
+# nothing by default: each job asks for what it needs
+permissions: {}
 
 jobs:
   build:
+    permissions:
+      contents: read # builds and runs pull request code: no write token
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v5
+
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 1
+        persist-credentials: false
+
     - run: |
         git fetch --prune --unshallow --tags
         echo exit code $?
         git tag --list
-          
-    # The toolchain comes from mise: the .NET SDK from global.json, plus the net10.0 runtime
+
+    # mise reads the SDK from global.json; one job at a time, because parallel dotnet installs share one DOTNET_ROOT
     - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
       with:
         install_args: dotnet
-        cache: false
+        cache: false # this job builds what the publish job pushes: no cache written by a pull request may reach a package
       env:
         MISE_JOBS: "1"
 
-    - run: mise run test
+    - run: mise run build -s
       name: Build
+
+    - run: mise run test -s
+      name: Test
+
     - run: mise run pack
-      name: Generate local nuget packages and validate them
+      name: Generate and validate the nuget packages
+
+    # The packages the publish job pushes: built and validated here, from the commit that was tested, and kept for a day.
+    - uses: actions/upload-artifact@v7
+      name: Keep the packages for the publish job
+      if: github.event_name != 'pull_request'
+      with:
+        name: packages
+        path: build/output/*.nupkg
+        if-no-files-found: error
+        retention-days: 1
+
+  # The only job with a write token and the publishing secrets. It runs for a push to main and for a published release,
+  # never for a pull request, and only publishes what the build job built and tested.
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      id-token: write # the OIDC token that NuGet/login trades for a nuget.org key
+      packages: write # the canary packages
+    runs-on: ubuntu-latest
+    steps:
+
+    - uses: actions/download-artifact@v8
+      name: Take the packages the build job kept
+      with:
+        name: packages
+        path: build/output
 
     - name: publish canary packages github package repository
       if: github.event_name == 'push' && startswith(github.ref, 'refs/heads')
@@ -45,20 +87,22 @@ jobs:
       timeout-minutes: 10
       continue-on-error: true
       run: |
-          until dotnet nuget push 'build/output/*.nupkg' -k ${{secrets.GITHUB_TOKEN}} --skip-duplicate --no-symbols -s https://nuget.pkg.github.com/elastic/index.json; do echo "Retrying"; sleep 1; done;
+        until dotnet nuget push 'build/output/*.nupkg' -k ${{secrets.GITHUB_TOKEN}} --skip-duplicate --no-symbols -s https://nuget.pkg.github.com/elastic/index.json; do echo "Retrying"; sleep 1; done;
 
     # Github packages requires authentication, this is likely going away in the future so for now we publish to feedz.io
     - run: dotnet nuget push 'build/output/*.nupkg' -k ${{secrets.FEEDZ_IO_API_KEY}} -s https://f.feedz.io/elastic/all/nuget/index.json --skip-duplicate --no-symbols
       name: publish canary packages to feedz.io
       if: github.event_name == 'push' && startswith(github.ref, 'refs/heads')
 
-    - run: ./build.sh generate-release-notes -s
-      name: Generate release notes for tag
-      if: github.event_name == 'push' && startswith(github.ref, 'refs/tags')
-    - run: ./build.sh create-release-on-github -s --token ${{secrets.GITHUB_TOKEN}}
-      if: github.event_name == 'push' && startswith(github.ref, 'refs/tags')
-      name: Create or update release for tag on github
-          
-    - run: dotnet nuget push 'build/output/*.nupkg' -k ${{secrets.NUGET_ORG_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+    # Trusted publishing: nuget.org matches the token against the policy of the user in NUGET_USER (this repository and
+    # ci.yml) and returns a key that expires after an hour, so the login runs right before the push.
+    - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      name: nuget.org login
+      id: nuget-login
+      if: github.event_name == 'release'
+      with:
+        user: ${{ secrets.NUGET_USER }}
+
+    - run: dotnet nuget push 'build/output/*.nupkg' -k ${{steps.nuget-login.outputs.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
       name: release to nuget.org
-      if: github.event_name == 'push' && startswith(github.ref, 'refs/tags')
+      if: github.event_name == 'release'
