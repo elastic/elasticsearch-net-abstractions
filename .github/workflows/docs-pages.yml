@@ -1,0 +1,35 @@
+name: docs-pages
+
+# Publishes the documentation to GitHub Pages (https://elastic.github.io/elasticsearch-net-abstractions/) on every push to master.
+# Pull request previews are docs-build / docs-deploy. See https://github.com/elastic/docs-builder#github-pages
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: ~
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Build, validate and publish the docs
+        id: deployment
+        uses: elastic/docs-builder/actions/publish@036a375759d876e2df67955ebec0382cd6b09249 # v1
+        with:
+          # the repository is public: the site lives under /elasticsearch-net-abstractions/
+          private: false
+          strict: false
