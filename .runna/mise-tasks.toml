@@ -14,7 +14,6 @@ flag "-k --keep-going" help="After a failure, finish the targets that do not dep
 flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
 flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
 flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
-flag "--token <token>" help="Token to authenticate with GitHub"
 '''
 
 ["build"]
@@ -29,7 +28,6 @@ flag "-k --keep-going" help="After a failure, finish the targets that do not dep
 flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
 flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
 flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
-flag "--token <token>" help="Token to authenticate with GitHub"
 '''
 
 ["test"]
@@ -44,7 +42,6 @@ flag "-k --keep-going" help="After a failure, finish the targets that do not dep
 flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
 flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
 flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
-flag "--token <token>" help="Token to authenticate with GitHub"
 '''
 
 ["release"]
@@ -59,7 +56,6 @@ flag "-k --keep-going" help="After a failure, finish the targets that do not dep
 flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
 flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
 flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
-flag "--token <token>" help="Token to authenticate with GitHub"
 '''
 
 ["publish"]
@@ -74,5 +70,4 @@ flag "-k --keep-going" help="After a failure, finish the targets that do not dep
 flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
 flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
 flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
-flag "--token <token>" help="Token to authenticate with GitHub"
 '''

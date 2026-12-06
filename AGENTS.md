@@ -34,4 +34,9 @@ Add `-s` to run a target without the targets it depends on (`mise run test -s`).
 - **Every package ships its `README.md`** (`src/Directory.Build.props` packs it). Keep it in step with the code.
 - **A refactor keeps behaviour identical**, diagnostics and output included.
 - **The packages are signed** with `build/keys/keypair.snk`, and `validate-packages` checks the key token.
-- **Releases** still come from a tag push (`ci.yml`). This changes with the release-draft pull request.
+- **Every pull request carries a release label** (`pr-labels` checks it). `release-drafter` keeps a draft release from the labels of merged pull requests:
+  `breaking` is a major release, `feature` and `enhancement` a minor one, anything else a patch. `.claude/skills/breaking-changes` says what is breaking.
+  `scripts/sync-labels.sh` makes the repository's labels match `.github/labels.tsv`.
+- **Nothing is released from a pull request.** Publishing the draft releases: it creates the tag, and `ci.yml` pushes the packages to nuget.org.
+  `.claude/skills/releasing` says how: publish the latest draft with `gh`, and only when the user asks. Do not create tags or releases by hand.
+- **Versions** come from MinVer: the tag, with `canary.0` on the commits after it, and a minimum of 1.0.

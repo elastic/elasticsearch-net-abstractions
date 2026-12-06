@@ -26,10 +26,6 @@ type Target =
     | GeneratePackages
     /// Undocumented, dependent target
     | ValidatePackages
-    /// Undocumented, dependent target
-    | GenerateReleaseNotes
-    /// Undocumented, dependent target
-    | CreateReleaseOnGithub
 
 
 [<EntryPoint>]
@@ -50,12 +46,8 @@ let main argv =
         lazy (
             if ProcNet.Proc.Start("dotnet", "tool", "restore").ExitCode <> Nullable 0 then
                 ProcNet.Proc.Exec("dotnet", "tool", "restore") |> ignore
-            let r = ProcNet.Proc.Start("dotnet", "minver", "-p", "canary.0", "-m", "0.2")
+            let r = ProcNet.Proc.Start("dotnet", "minver", "-p", "canary.0", "-m", "1.0")
             (r.ConsoleOut |> Seq.find (fun l -> not (l.Line.StartsWith "MinVer:"))).Line )
-
-    let token =
-        app.Option<string>("--token", desc = "Token to authenticate with GitHub", defaultValue = "")
-    let tokenArgs () = if String.IsNullOrEmpty token.Value then [] else ["--token"; token.Value]
 
     app.Bind <| function
         | Clean ->
@@ -108,38 +100,14 @@ let main argv =
                 for package in packages do
                     sh $"dotnet nupkg-validator {package} -v {informational} -k {Paths.SignKey} -t {output} {jenkinsOnWindows}" }
 
-        | GenerateReleaseNotes ->
-            step [] {
-                let version = currentVersion.Value
-                let output = Paths.RootRelative (Path.Combine(Paths.Output.FullName, $"release-notes-{version}.md"))
-                let args =
-                    (Paths.Repository.Split("/") |> Array.toList)
-                    @ ["--version"; version
-                       "--label"; "enhancement"; "New Features"
-                       "--label"; "bug"; "Bug Fixes"
-                       "--label"; "documentation"; "Docs Improvements"]
-                    @ tokenArgs () @ ["--output"; output]
-                let args = String.Join(" ", args |> List.map (fun a -> $"\"{a}\""))
-                sh $"dotnet release-notes {args}" }
-
-        | CreateReleaseOnGithub ->
-            step [] {
-                let version = currentVersion.Value
-                let notes = Paths.RootRelative (Path.Combine(Paths.Output.FullName, $"release-notes-{version}.md"))
-                let args =
-                    (Paths.Repository.Split("/") |> Array.toList)
-                    @ ["create-release"; "--version"; version; "--body"; notes] @ tokenArgs ()
-                let args = String.Join(" ", args |> List.map (fun a -> $"\"{a}\""))
-                sh $"dotnet release-notes {args}" }
-
         | Release ->
             command {
                 requires [PristineCheck; Test]
-                composes [GeneratePackages; ValidatePackages; GenerateReleaseNotes] }
+                composes [GeneratePackages; ValidatePackages] }
 
         | Publish ->
             command {
                 requires [Release]
-                composes [CreateReleaseOnGithub] }
+                composes [] }
 
     app.RunAsync(argv).GetAwaiter().GetResult()
