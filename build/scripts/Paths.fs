@@ -10,10 +10,10 @@ open System.IO
 let ToolName = "elasticsearch-net-abstractions"
 let Repository = sprintf "elastic/%s" ToolName
 let MainTFM = "netstandard2.0"
+let SignKey = "96c599bbe3e70f5d"
 
 let ValidateAssemblyName = false
 let IncludeGitHashInInformational = true
-let GenerateApiChanges = false
 
 let Root =
     let mutable dir = DirectoryInfo(".")

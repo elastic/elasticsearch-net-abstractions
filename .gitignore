@@ -82,3 +82,6 @@ project.lock.json
 .idea/
 *.sln.iml
 /src/.vs/restore.dg
+
+build/output
+.claude/settings.local.json

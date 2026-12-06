@@ -7,7 +7,7 @@
     <NoWarn>$(NoWarn);xUnit1041;xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Elastic.XunitV3.Elasticsearch\Elastic.XunitV3.Elasticsearch.csproj" />
