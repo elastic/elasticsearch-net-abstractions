@@ -51,6 +51,29 @@ jobs:
       name: Check the formatting
       if: github.event_name == 'pull_request'
 
+    # On a pull request the public API change is reported on the pull request, and sets `breaking` or `feature` next to the
+    # label a person sets. The change fails until `breaking-allowed` is on the pull request when it breaks the API.
+    - uses: nullean/assembly-differ@ce2ac1dd29d2cf355adf1bb5991c9b977570499d # 1.5.1
+      name: Report the public API changes
+      if: github.event_name == 'pull_request'
+      with:
+        version: 1.5.1
+        api-files: api
+        projects: |
+          src/Elastic.Stack.ArtifactsApi/Elastic.Stack.ArtifactsApi.csproj
+          src/Elastic.Elasticsearch.Managed/Elastic.Elasticsearch.Managed.csproj
+          src/Elastic.Elasticsearch.Ephemeral/Elastic.Elasticsearch.Ephemeral.csproj
+          src/Elastic.Elasticsearch.Xunit/Elastic.Elasticsearch.Xunit.csproj
+          src/Elastic.TUnit.Elasticsearch.Core/Elastic.TUnit.Elasticsearch.Core.csproj
+          src/Elastic.TUnit.Elasticsearch/Elastic.TUnit.Elasticsearch.csproj
+          src/Elastic.XunitV3.Elasticsearch.Core/Elastic.XunitV3.Elasticsearch.Core.csproj
+          src/Elastic.XunitV3.Elasticsearch/Elastic.XunitV3.Elasticsearch.csproj
+
+    # a push and a tag have no pull request to comment on, and still must not release out of date API files
+    - run: mise run verify-api -s
+      name: Verify the public API files
+      if: github.event_name != 'pull_request'
+
     - run: mise run test -s
       name: Test
 
@@ -67,17 +90,56 @@ jobs:
         if-no-files-found: error
         retention-days: 1
 
+  # The integration tests start an Elasticsearch (download, install, run), so they take minutes and need the network. The job builds
+  # first, like the others, and runs the TUnit and xUnit v3 example projects against a cluster it starts itself.
+  integration:
+    permissions:
+      contents: read # runs pull request code: no write token
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      with:
+        install_args: dotnet
+        cache: false
+      env:
+        MISE_JOBS: "1"
+
+    - run: mise run build -s
+      name: Build
+
+    - run: mise run integration -s
+      name: Integration tests
+
   # The only job with a write token and the publishing secrets. It runs for a push to main and for a published release,
   # never for a pull request, and only publishes what the build job built and tested.
   publish:
     needs: build
     if: github.event_name != 'pull_request'
     permissions:
-      contents: read
+      contents: write # the public API report on the release
       id-token: write # the OIDC token that NuGet/login trades for a nuget.org key
       packages: write # the canary packages
     runs-on: ubuntu-latest
     steps:
+
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 1
+        persist-credentials: false
+
+    - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      with:
+        install_args: dotnet
+        cache: false
+      env:
+        MISE_JOBS: "1"
 
     - uses: actions/download-artifact@v8
       name: Take the packages the build job kept
@@ -110,3 +172,28 @@ jobs:
     - run: dotnet nuget push 'build/output/*.nupkg' -k ${{steps.nuget-login.outputs.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
       name: release to nuget.org
       if: github.event_name == 'release'
+
+    # The report of what the release changes in the public API, from the packages that were pushed, added to the notes of the release.
+    - name: Add the public API changes to the release
+      if: github.event_name == 'release'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        set -euo pipefail
+        dotnet tool restore || dotnet tool restore
+        marker='<!-- public-api-changes -->'
+        report=build/output/public-api-changes.md
+        : > "$report"
+        for nupkg in build/output/*.nupkg; do
+          case "$nupkg" in *.symbols.nupkg|*.snupkg) continue;; esac
+          dotnet assembly-differ release "$nupkg" -f markdown -o "$report.part"
+          cat "$report.part" >> "$report"
+          rm -f "$report.part"
+        done
+        gh release view "$TAG" --json body -q .body > build/output/notes.md
+        # drop the report of an earlier run, then add this one
+        awk -v m="$marker" '$0 == m { exit } { print }' build/output/notes.md > build/output/notes.base.md
+        { printf '%s\n\n%s\n' "$(cat build/output/notes.base.md)" "$marker"; cat "$report"; } > build/output/notes.next.md
+        gh release edit "$TAG" --notes-file build/output/notes.next.md

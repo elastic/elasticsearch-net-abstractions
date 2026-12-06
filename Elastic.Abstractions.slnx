@@ -29,6 +29,10 @@
     <Project Path="examples/Elastic.XunitV3.ExampleComplex/Elastic.XunitV3.ExampleComplex.csproj" />
     <Project Path="examples/ScratchPad/ScratchPad.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/Elastic.Stack.ArtifactsApi.Tests/Elastic.Stack.ArtifactsApi.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <File Path="src/Directory.Build.props" />
     <Project Path="src/Elastic.Elasticsearch.Ephemeral/Elastic.Elasticsearch.Ephemeral.csproj" />

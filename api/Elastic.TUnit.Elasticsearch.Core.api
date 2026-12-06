@@ -1,0 +1,84 @@
+assembly Elastic.TUnit.Elasticsearch.Core
+using Elastic.Elasticsearch.Ephemeral: EphemeralCluster<>, EphemeralClusterConfiguration, IEphemeralCluster, IEphemeralCluster<>
+using struct Elastic.Elasticsearch.Ephemeral: ClusterFeatures
+using Elastic.Elasticsearch.Ephemeral.Plugins: ElasticsearchPlugins
+using Elastic.Elasticsearch.Ephemeral.Tasks: ClusterComposeTask
+using Elastic.Stack.ArtifactsApi: ElasticVersion
+using SemVer: Range
+using System: Attribute, AttributeUsageAttribute, Func<,,>, Func<,>, Type, Uri
+using struct System: TimeSpan
+using interface System: IAsyncDisposable, IEquatable<>
+using System.Collections.Generic: ICollection<>, IList<>
+using System.IO: TextWriter
+using System.Text: StringBuilder
+using struct System.Threading: CancellationToken
+using System.Threading.Tasks: Task
+using struct System.Threading.Tasks: ValueTask
+using TUnit.Core: BeforeEveryAttribute, TestContext
+using interface TUnit.Core.Interfaces: IAsyncInitializer, IParallelLimit
+
+namespace Elastic.TUnit.Elasticsearch.Core
+  static class ElasticsearchClusterExtensions
+    static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, T> getOrAdd)
+    static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, TextWriter, T> getOrAdd)
+
+  abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TConfiguration>, IAsyncInitializer, IAsyncDisposable where TConfiguration : ElasticsearchConfiguration
+    protected ElasticsearchCluster(TConfiguration configuration)
+    string ExternalApiKey { get; }
+    bool IsExternal { get; }
+    ValueTask DisposeAsync()
+    Task InitializeAsync()
+    override ICollection<Uri> NodesUris(string hostName = null)
+    protected virtual ExternalClusterConfiguration TryUseExternalCluster()
+
+  class ElasticsearchConfiguration : EphemeralClusterConfiguration
+    ElasticsearchConfiguration(ElasticVersion version, ClusterFeatures features = ClusterFeatures.None, ElasticsearchPlugins plugins = null, int numberOfNodes = 1)
+    protected override string NodePrefix { get; }
+    TimeSpan ProgressInterval { get; set; }
+    bool? ShowBootstrapDiagnostics { get; set; }
+    TimeSpan StartTimeout { get; set; }
+
+  record ElasticsearchParallelLimit : IParallelLimit, IEquatable<ElasticsearchParallelLimit>
+    ElasticsearchParallelLimit()
+    protected ElasticsearchParallelLimit(ElasticsearchParallelLimit original)
+    protected virtual Type EqualityContract { get; }
+    int Limit { get; }
+    virtual ElasticsearchParallelLimit <Clone>$()
+    virtual bool Equals(ElasticsearchParallelLimit? other)
+    override bool Equals(object? obj)
+    override int GetHashCode()
+    protected virtual bool PrintMembers(StringBuilder builder)
+    override string ToString()
+    static bool operator ==(ElasticsearchParallelLimit? left, ElasticsearchParallelLimit? right)
+    static bool operator !=(ElasticsearchParallelLimit? left, ElasticsearchParallelLimit? right)
+
+  abstract class ElasticsearchTestBase<TCluster> where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
+    protected ElasticsearchTestBase(TCluster cluster)
+    protected TCluster Cluster { get; }
+
+  class ElasticsearchTestHooks
+    ElasticsearchTestHooks()
+    [BeforeEvery(HookType.Test, "/_/src/Elastic.TUnit.Elasticsearch.Core/ElasticsearchTestHooks.cs", 19)]
+    static void EvaluateSkipConditions(TestContext context)
+
+  class ExternalClusterConfiguration
+    ExternalClusterConfiguration(Uri uri, string apiKey = null)
+    string ApiKey { get; }
+    Uri Uri { get; }
+    Task ValidateAsync(TimeSpan? timeout = default, CancellationToken ctx = default)
+
+  class PrintAfterStartedTask : ClusterComposeTask
+    PrintAfterStartedTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+  abstract class SkipTestAttribute : Attribute
+    protected SkipTestAttribute()
+    abstract string Reason { get; }
+    abstract bool Skip { get; }
+
+  [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+  class SkipVersionAttribute : Attribute
+    SkipVersionAttribute(string skipVersionRangesSeparatedByComma, string reason)
+    IList<Range> Ranges { get; }
+    string Reason { get; }

@@ -12,10 +12,25 @@
 @build *args:
     dotnet run --project build/scripts -- build "$@"
 
-# Run build, then the tests
+# Run build, then the unit tests
 [positional-arguments]
 @test *args:
     dotnet run --project build/scripts -- test "$@"
+
+# Run build, then the integration tests: they start an Elasticsearch, so they need network access and disk space
+[positional-arguments]
+@integration *args:
+    dotnet run --project build/scripts -- integration "$@"
+
+# Build Release and write the public API to api/, run it after an intended API change
+[positional-arguments]
+@api *args:
+    dotnet run --project build/scripts -- api "$@"
+
+# Build Release and fail when api/ does not match the public API
+[positional-arguments]
+@verify-api *args:
+    dotnet run --project build/scripts -- verify-api "$@"
 
 # Run build, tests, and create and validate the packages shy of publishing them
 [positional-arguments]

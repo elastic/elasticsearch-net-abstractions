@@ -7,7 +7,7 @@
 NULLEAN_RUNNA_RUN ?= dotnet run --project build/scripts --
 _nullean_runna_default_goal := $(.DEFAULT_GOAL)
 
-.PHONY: clean build test release publish
+.PHONY: clean build test integration api verify-api release publish
 
 # Clean known output locations
 clean:
@@ -17,9 +17,21 @@ clean:
 build:
 	@$(NULLEAN_RUNNA_RUN) build $(ARGS)
 
-# Run build, then the tests
+# Run build, then the unit tests
 test:
 	@$(NULLEAN_RUNNA_RUN) test $(ARGS)
+
+# Run build, then the integration tests: they start an Elasticsearch, so they need network access and disk space
+integration:
+	@$(NULLEAN_RUNNA_RUN) integration $(ARGS)
+
+# Build Release and write the public API to api/, run it after an intended API change
+api:
+	@$(NULLEAN_RUNNA_RUN) api $(ARGS)
+
+# Build Release and fail when api/ does not match the public API
+verify-api:
+	@$(NULLEAN_RUNNA_RUN) verify-api $(ARGS)
 
 # Run build, tests, and create and validate the packages shy of publishing them
 release:

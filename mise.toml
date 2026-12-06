@@ -37,6 +37,7 @@ description = "Format the C# code with curb, as the .editorconfig says"
 depends = ["setup"]
 run = [
   "dotnet curb format ./src",
+  "dotnet curb format ./tests",
   "dotnet curb format ./examples",
   "dotnet curb format ./build",
 ]
@@ -46,6 +47,7 @@ description = "Fail when curb would change a file"
 depends = ["setup"]
 run = [
   "dotnet curb check ./src",
+  "dotnet curb check ./tests",
   "dotnet curb check ./examples",
   "dotnet curb check ./build",
 ]
@@ -59,14 +61,16 @@ run = [
 ]
 
 [tasks.ci]
-description = "What CI runs on a push: formatting check, build, tests, packages"
+description = "What CI runs on a push: formatting check, build, API check, tests, packages"
 depends = ["setup"]
 run = [
   "dotnet run --project build/scripts -- __wrappers check",
   "dotnet curb check ./src",
+  "dotnet curb check ./tests",
   "dotnet curb check ./examples",
   "dotnet curb check ./build",
   "dotnet run --project build/scripts -- build -s",
+  "dotnet run --project build/scripts -- verify-api -s",
   "dotnet run --project build/scripts -- test -s",
   "dotnet run --project build/scripts -- generate-packages -s",
   "dotnet run --project build/scripts -- validate-packages -s",

@@ -12,6 +12,9 @@
 
     <!-- The compiler maps source paths to the repository root, so the build does not depend on the folder it ran in. -->
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- ... and on every machine, so a path the compiler writes into an assembly (a CallerFilePath argument of an attribute, as in TUnit's
+         hooks) is `/_/src/...` everywhere, and the files in api/ are the same on a laptop and on CI. -->
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
 
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>$(SolutionRoot)\build\keys\keypair.snk</AssemblyOriginatorKeyFile>

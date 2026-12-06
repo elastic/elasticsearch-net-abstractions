@@ -32,11 +32,24 @@ build script is much faster for a full run.
 
 ## Tests
 
-`mise run test` builds the solution. There are no unit tests yet.
+```
+mise run test
+```
+
+builds the solution and runs the unit tests in `tests/`. To run one project:
+
+```
+dotnet test --project tests/Elastic.Stack.ArtifactsApi.Tests/Elastic.Stack.ArtifactsApi.Tests.csproj -c Release
+```
 
 The projects under `examples/` are integration tests: they download and start an Elasticsearch, so they need network access and disk space
-(Elasticsearch ships its own JDK). Run one with `dotnet test --project examples/<project>/<project>.csproj` (TUnit, xUnit v3) or
-`dotnet test examples/<project>` (xUnit v2). CI does not run them yet.
+(Elasticsearch ships its own JDK). `mise run integration` runs the TUnit and xUnit v3 minimal examples, and CI does the same in its own job. The
+xUnit v2 examples run on VSTest: `dotnet test examples/Elastic.Xunit.ExampleMinimal`.
+
+## Public API
+
+`api/` holds the public API of every package. After an intended change run `mise run api` and commit the changed files. CI compares the build to
+them (`mise run verify-api`), and reports the change on the pull request. A breaking change needs the `breaking-allowed` label.
 
 ## Packages
 

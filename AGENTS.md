@@ -7,11 +7,14 @@ then `mise run <task>`. `mise tasks ls` lists them. Each task runs one target of
 | Task | What it does |
 |---|---|
 | `mise run build` | Clean, then build the solution (Release) |
-| `mise run test` | Build, then run the tests. There are no unit tests yet: the examples are integration tests that start an Elasticsearch, and the build does not run them |
+| `mise run test` | Build, then run the unit tests (`tests/`) |
+| `mise run integration` | Build, then run the TUnit and xUnit v3 example projects. They start an Elasticsearch: they need network access and disk space, and take minutes |
+| `mise run api` | Write the public API of the packages to `api/`. Run it after an intended API change |
+| `mise run verify-api` | Fail when `api/` does not match the build |
 | `mise run format` | Format the C# code with curb. CI fails a pull request that `mise run format-check` would change |
 | `mise run pack` | Pack the NuGet packages and validate them (assembly name, signing key, version) |
-| `mise run release` | Test, then pack and validate the packages. Does not publish |
-| `mise run ci` | What CI runs on a push: formatting check, build, tests, packages |
+| `mise run release` | Test, then pack and validate the packages and verify the API files. Does not publish |
+| `mise run ci` | What CI runs on a push: formatting check, build, API check, tests, packages. The integration tests are a separate CI job |
 | `mise run clean` | Delete build output |
 
 Add `-s` to run a target without the targets it depends on (`mise run test -s`). After changing a target of the build project, run
@@ -23,7 +26,10 @@ Add `-s` to run a target without the targets it depends on (`mise run test -s`).
 - `src/Elastic.Elasticsearch.Managed`: starts and stops Elasticsearch nodes that are already on disk, on [Proc](https://github.com/nullean/proc).
 - `src/Elastic.Elasticsearch.Ephemeral`: downloads, installs and runs throwaway clusters.
 - `src/Elastic.Elasticsearch.Xunit`, `src/Elastic.XunitV3.Elasticsearch(.Core)`, `src/Elastic.TUnit.Elasticsearch(.Core)`: test framework integrations.
-- `examples/`: one project per integration. They are integration tests and not packable.
+- `tests/`: unit tests, on TUnit and AwesomeAssertions (Microsoft.Testing.Platform). Test projects are executables: `dotnet test --project tests/<project>/<project>.csproj -c Release`.
+- `api/`: the public API of every package, written by assembly-differ.
+- `examples/`: one project per integration. They are integration tests and not packable. `mise run integration` runs the TUnit and xUnit v3 minimal ones;
+  the xUnit v2 ones run on VSTest, which `dotnet test` does not mix with Microsoft.Testing.Platform, so they are only built.
 - `build/scripts`: the build. `build/keys`: the strong-name key the packages are signed with.
 
 ## Rules that bite
@@ -34,6 +40,8 @@ Add `-s` to run a target without the targets it depends on (`mise run test -s`).
   (ArtifactsApi has no `netstandard2.1`). Code in a library must compile on every one of them. The xUnit v2 examples run on `net10.0` and `net472`:
   xunit.runner.visualstudio 4 needs net472, and a net472 app uses the `net462` asset of the libraries.
 - **Every package ships its `README.md`** (`src/Directory.Build.props` packs it). Keep it in step with the code.
+- **A public API change needs `mise run api`**, and the changed `api/` files in the pull request. On a pull request assembly-differ reports the change and fails a break
+  until the pull request has the `breaking-allowed` label; a push and a release fail when `api/` is out of date.
 - **A refactor keeps behaviour identical**, diagnostics and output included.
 - **The packages are signed** with `build/keys/keypair.snk`, and `validate-packages` checks the key token.
 - **Every pull request carries a release label** (`pr-labels` checks it). `release-drafter` keeps a draft release from the labels of merged pull requests:

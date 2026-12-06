@@ -86,3 +86,5 @@ project.lock.json
 
 build/output
 .claude/settings.local.json
+
+TestResults/
