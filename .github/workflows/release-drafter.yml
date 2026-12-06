@@ -4,7 +4,7 @@ name: release-drafter
 # here: whoever publishes it releases (ci.yml runs on `release: published`).
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions: {}

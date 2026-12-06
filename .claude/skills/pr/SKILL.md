@@ -15,8 +15,8 @@ Creates a GitHub PR body that a newcomer can orient from in under a minute: fron
 
 ```bash
 git status
-git log main..HEAD --oneline
-git diff main...HEAD --stat
+git log master..HEAD --oneline
+git diff master...HEAD --stat
 ```
 
 ### 2. Commit uncommitted work if needed
@@ -98,7 +98,7 @@ gh pr view --json number,url,baseRefName --jq '{number,url,baseRefName}' 2>/dev/
 
 **If a PR exists — update it.**
 
-Rebuild the body from the cumulative diff against the PR's own base branch (not a hardcoded `main`):
+Rebuild the body from the cumulative diff against the PR's own base branch (not a hardcoded `master`):
 
 ```bash
 git diff origin/<baseRefName>...HEAD --stat

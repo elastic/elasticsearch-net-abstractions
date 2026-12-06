@@ -10,7 +10,7 @@ on:
       - 'README.md'
       - '.editorconfig'
     branches:
-      - main
+      - master
   # Publishing a draft from release-drafter creates the tag and starts this run: it builds the tag and pushes the packages
   # to nuget.org.
   release:
@@ -117,7 +117,7 @@ jobs:
     - run: mise run integration -s
       name: Integration tests
 
-  # The only job with a write token and the publishing secrets. It runs for a push to main and for a published release,
+  # The only job with a write token and the publishing secrets. It runs for a push to master and for a published release,
   # never for a pull request, and only publishes what the build job built and tested.
   publish:
     needs: build
