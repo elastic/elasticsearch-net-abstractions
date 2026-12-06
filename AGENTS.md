@@ -8,9 +8,10 @@ then `mise run <task>`. `mise tasks ls` lists them. Each task runs one target of
 |---|---|
 | `mise run build` | Clean, then build the solution (Release) |
 | `mise run test` | Build, then run the tests. There are no unit tests yet: the examples are integration tests that start an Elasticsearch, and the build does not run them |
+| `mise run format` | Format the C# code with curb. CI fails a pull request that `mise run format-check` would change |
 | `mise run pack` | Pack the NuGet packages and validate them (assembly name, signing key, version) |
 | `mise run release` | Test, then pack and validate the packages. Does not publish |
-| `mise run ci` | What CI runs on a push: build, tests, packages |
+| `mise run ci` | What CI runs on a push: formatting check, build, tests, packages |
 | `mise run clean` | Delete build output |
 
 Add `-s` to run a target without the targets it depends on (`mise run test -s`). After changing a target of the build project, run

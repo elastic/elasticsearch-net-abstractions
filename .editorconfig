@@ -1,37 +1,31 @@
 root=true
 
-[*.cs]
-trim_trailing_whitespace=true
-insert_final_newline=true
-
 [*]
 charset = utf-8
 indent_style = tab
 indent_size = 4
 
-[*.cshtml]
-indent_style = tab
-indent_size = 4
+[*.{fs,fsx,cs,vb}]
+file_header_template=Licensed to Elasticsearch B.V under one or more agreements.\nElasticsearch B.V licenses this file to you under the Apache 2.0 License.\nSee the LICENSE file in the project root for more information
+max_line_length = 160
 
-[*.{fs,fsx,yml}]
+[*.{fs,fsx}]
 indent_style = space
 indent_size = 4
 
-[*.{md,markdown,json,js,csproj,fsproj,targets,targets,props}]
+[*.{md,markdown,json,js,yml,yaml,csproj,fsproj,targets,targets,props}]
 indent_style = space
 indent_size = 2
 
+[*.{ts,tsx}]
+indent_style = space
+indent_size = 4
+quote_type = single
+
 # Dotnet code style settings:
 [*.{cs,vb}]
-
-# ---
-# naming conventions https://docs.microsoft.com/en-us/visualstudio/ide/editorconfig-naming-conventions
-# currently not supported in Rider/Resharper so not using these for now
-# ---
-
-# ---
-# language conventions https://docs.microsoft.com/en-us/visualstudio/ide/editorconfig-code-style-settings-reference#language-conventions
-
+trim_trailing_whitespace=true
+insert_final_newline=true
 # Sort using and Import directives with System.* appearing first
 dotnet_sort_system_directives_first = true
 
@@ -138,12 +132,15 @@ csharp_style_var_for_built_in_types = true:error
 csharp_style_var_when_type_is_apparent = true:error
 csharp_style_var_elsewhere = true:error
 
-csharp_style_expression_bodied_methods = true:error
-csharp_style_expression_bodied_constructors = true:error
-csharp_style_expression_bodied_operators = true:error
-csharp_style_expression_bodied_properties = true:error
-csharp_style_expression_bodied_indexers = true:error
-csharp_style_expression_bodied_accessors = true:error
+csharp_style_expression_bodied_methods = true:suggestion
+csharp_style_expression_bodied_constructors = true:suggestion
+csharp_style_expression_bodied_operators = true:suggestion
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_expression_bodied_indexers = true:suggestion
+csharp_style_expression_bodied_accessors = true:suggestion
+csharp_style_expression_bodied_local_functions = when_on_single_line:error
+dotnet_style_prefer_conditional_expression_over_return = false
+
 
 # Suggest more modern language features when available
 csharp_style_pattern_matching_over_is_with_cast_check = true:error
@@ -166,6 +163,7 @@ csharp_new_line_before_else = true
 csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
 csharp_new_line_before_members_in_object_initializers = true
+
 # just a suggestion do to our JSON tests that use anonymous types to 
 # represent json quite a bit (makes copy paste easier).
 csharp_new_line_before_members_in_anonymous_types = true
@@ -182,6 +180,7 @@ csharp_space_between_method_call_parameter_list_parentheses = false
 #Wrap
 csharp_preserve_single_line_statements = false
 csharp_preserve_single_line_blocks = true
+resharper_wrap_object_and_collection_initializer_style = chop_always
 
 # Resharper
 resharper_csharp_braces_for_lock=required_for_multiline
@@ -191,23 +190,59 @@ resharper_csharp_braces_for_foreach=required_for_multiline
 resharper_csharp_braces_for_for=required_for_multiline
 resharper_csharp_braces_for_fixed=required_for_multiline
 resharper_csharp_braces_for_ifelse=required_for_multiline
+resharper_csharp_keep_existing_attribute_arrangement=true
 
 resharper_csharp_accessor_owner_body=expression_body
 
 resharper_redundant_case_label_highlighting=do_not_show
 resharper_redundant_argument_default_value_highlighting=do_not_show
+resharper_explicit_caller_info_argument_highlighting=hint
 
-[Jenkinsfile]
-indent_style = space
-indent_size = 2
-end_of_line = lf
-charset = utf-8
-trim_trailing_whitespace = true
-insert_final_newline = true
+csharp_style_namespace_declarations = file_scoped
+
+# Not raising every analyzer and style rule to a warning, as elastic-ingest-dotnet does: with warnings as errors that is a
+# build break for code written before the rule. Tightening the analyzers is a separate change.
+
+# can be made static
+dotnet_diagnostic.CA1822.severity = suggestion
+
+# https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1848
+dotnet_diagnostic.CA1848.severity = suggestion
+# https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2201
+dotnet_diagnostic.CA2201.severity = none
+
+# disable for default arm on switches, IDE0072 still covers missing enum members
+# https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/ide0010
+dotnet_diagnostic.IDE0010.severity = none
+
+# https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/IDE0200
+dotnet_diagnostic.IDE0200.severity = none
+dotnet_diagnostic.IDE0001.severity = none
+dotnet_diagnostic.IDE0057.severity = none
+dotnet_diagnostic.IDE0051.severity = suggestion
+dotnet_diagnostic.IDE0059.severity = suggestion
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1816.severity = none
+
+# https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1727
+dotnet_diagnostic.CA1727.severity = none
+
+dotnet_diagnostic.IDE0305.severity = none
+
+# https://github.com/dotnet/roslyn/issues/60784
+# CS8509 already warns
+dotnet_diagnostic.IDE0072.severity = none
+
+[tests/**/*.cs]
+dotnet_diagnostic.IDE0058.severity = none
+dotnet_diagnostic.IDE0022.severity = none
 
 [*.{sh,bat,ps1}]
 trim_trailing_whitespace=true
 insert_final_newline=true
 
 [*.sh]
+end_of_line = lf
+
+[{LICENSE,NOTICE}]
 end_of_line = lf
