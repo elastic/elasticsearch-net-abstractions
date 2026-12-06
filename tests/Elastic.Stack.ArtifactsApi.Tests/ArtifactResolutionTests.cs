@@ -85,6 +85,15 @@ public class ArtifactResolutionTests
 	}
 
 	[Test]
+	public void AReleasedDownloadHasItsChecksumAndSignatureNextToIt()
+	{
+		var artifact = ReleasedVersionResolver.Resolve(Product.Elasticsearch, ElasticVersion.From("9.5.7"), OSPlatform.Linux, "x86_64");
+
+		artifact.ShaUrl.Should().Be("https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.5.7-linux-x86_64.tar.gz.sha512");
+		artifact.AscUrl.Should().Be("https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.5.7-linux-x86_64.tar.gz.asc");
+	}
+
+	[Test]
 	public void AReleasedPluginIsNotPlatformSpecific()
 	{
 		var product = Product.ElasticsearchPlugin(ElasticsearchPlugin.AnalysisIcu);
@@ -282,6 +291,19 @@ public class ArtifactResolutionTests
 		var act = () => StagingVersionResolver.Resolve(product, ElasticVersion.From("9.6.0"), "3b4aea2b", OSPlatform.Linux, "x86_64");
 
 		act.Should().Throw<InvalidOperationException>().WithMessage("*No package for the analysis-kuromoji plugin*");
+	}
+
+	[Test]
+	public void APackageWithAPluginsNameThatIsNotAPluginIsNotThePlugin()
+	{
+		const string manifest =
+			"""{"version":"9.6.0","build_id":"9.6.0-3b4aea2b","projects":{"elasticsearch":{"packages":{"analysis-icu-9.6.0.zip":{"url":"https://staging.elastic.co/x/analysis-icu-9.6.0.zip","type":"zip"}}}}}""";
+		using var stack = Stack().Document(StagingManifest, manifest);
+		var product = Product.ElasticsearchPlugin(ElasticsearchPlugin.AnalysisIcu);
+
+		var act = () => StagingVersionResolver.Resolve(product, ElasticVersion.From("9.6.0"), "3b4aea2b", OSPlatform.Linux, "x86_64");
+
+		act.Should().Throw<InvalidOperationException>().WithMessage("*No package for the analysis-icu plugin*");
 	}
 
 	[Test]
