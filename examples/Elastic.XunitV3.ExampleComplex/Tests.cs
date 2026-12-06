@@ -3,8 +3,8 @@
 // See the LICENSE file in the project root for more information
 
 using System.Threading.Tasks;
+using AwesomeAssertions;
 using Elastic.XunitV3.Elasticsearch.Core;
-using FluentAssertions;
 using Xunit;
 
 namespace Elastic.XunitV3.ExampleComplex;
