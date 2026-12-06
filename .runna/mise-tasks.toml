@@ -31,9 +31,51 @@ flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check 
 '''
 
 ["test"]
-description = "Run build, then the tests"
+description = "Run build, then the unit tests"
 raw_args = true
 run = "dotnet run --project build/scripts -- test"
+usage = '''
+flag "-s --single-target" help="Skip prerequisite deps; run only the body / Composes"
+flag "--graph" help="Draw what would run and run nothing: tree, mermaid or json"
+flag "-j --jobs <jobs>" help="How many targets may run at once (default: one per processor)"
+flag "-k --keep-going" help="After a failure, finish the targets that do not depend on it"
+flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
+flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
+flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
+'''
+
+["integration"]
+description = "Run build, then the integration tests: they start an Elasticsearch, so they need network access and disk space"
+raw_args = true
+run = "dotnet run --project build/scripts -- integration"
+usage = '''
+flag "-s --single-target" help="Skip prerequisite deps; run only the body / Composes"
+flag "--graph" help="Draw what would run and run nothing: tree, mermaid or json"
+flag "-j --jobs <jobs>" help="How many targets may run at once (default: one per processor)"
+flag "-k --keep-going" help="After a failure, finish the targets that do not depend on it"
+flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
+flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
+flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
+'''
+
+["api"]
+description = "Build Release and write the public API to api/, run it after an intended API change"
+raw_args = true
+run = "dotnet run --project build/scripts -- api"
+usage = '''
+flag "-s --single-target" help="Skip prerequisite deps; run only the body / Composes"
+flag "--graph" help="Draw what would run and run nothing: tree, mermaid or json"
+flag "-j --jobs <jobs>" help="How many targets may run at once (default: one per processor)"
+flag "-k --keep-going" help="After a failure, finish the targets that do not depend on it"
+flag "--output <output>" help="Output of targets running side by side: prefixed or grouped"
+flag "--skip <skip>" help="Leave a target out of the plan, with what only it needed"
+flag "-c --clean-checkout <clean-checkout>" help="Skip the clean checkout check that guards the release/publish targets: -c false"
+'''
+
+["verify-api"]
+description = "Build Release and fail when api/ does not match the public API"
+raw_args = true
+run = "dotnet run --project build/scripts -- verify-api"
 usage = '''
 flag "-s --single-target" help="Skip prerequisite deps; run only the body / Composes"
 flag "--graph" help="Draw what would run and run nothing: tree, mermaid or json"

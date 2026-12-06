@@ -14,8 +14,14 @@ type Target =
     | Clean
     /// Run build
     | Build
-    /// Run build, then the tests
+    /// Run build, then the unit tests
     | Test
+    /// Run build, then the integration tests: they start an Elasticsearch, so they need network access and disk space
+    | Integration
+    /// Build Release and write the public API to api/, run it after an intended API change
+    | Api
+    /// Build Release and fail when api/ does not match the public API
+    | VerifyApi
     /// Run build, tests, and create and validate the packages shy of publishing them
     | Release
     /// Run the full release
@@ -27,6 +33,26 @@ type Target =
     /// Undocumented, dependent target
     | ValidatePackages
 
+
+let private testProjects =
+    [ "tests/Elastic.Stack.ArtifactsApi.Tests" ]
+
+// the TUnit and xUnit v3 examples are integration tests: they run on Microsoft.Testing.Platform. The xUnit v2 examples run on VSTest,
+// which `dotnet test` does not mix with it, so they are only built.
+let private integrationProjects =
+    [ "examples/Elastic.TUnit.ExampleMinimal"
+      "examples/Elastic.XunitV3.ExampleMinimal" ]
+
+let private apiProjects =
+    [ "src/Elastic.Stack.ArtifactsApi/Elastic.Stack.ArtifactsApi.csproj"
+      "src/Elastic.Elasticsearch.Managed/Elastic.Elasticsearch.Managed.csproj"
+      "src/Elastic.Elasticsearch.Ephemeral/Elastic.Elasticsearch.Ephemeral.csproj"
+      "src/Elastic.Elasticsearch.Xunit/Elastic.Elasticsearch.Xunit.csproj"
+      "src/Elastic.TUnit.Elasticsearch.Core/Elastic.TUnit.Elasticsearch.Core.csproj"
+      "src/Elastic.TUnit.Elasticsearch/Elastic.TUnit.Elasticsearch.csproj"
+      "src/Elastic.XunitV3.Elasticsearch.Core/Elastic.XunitV3.Elasticsearch.Core.csproj"
+      "src/Elastic.XunitV3.Elasticsearch/Elastic.XunitV3.Elasticsearch.csproj" ]
+    |> List.collect (fun p -> ["--project"; p])
 
 [<EntryPoint>]
 let main argv =
@@ -59,8 +85,32 @@ let main argv =
             target [Clean] { sh $"dotnet build -c Release" }
 
         | Test ->
-            // There are no test projects yet: the examples are integration tests that start an Elasticsearch, and CI does not run them.
-            target [Build] { printfn "No unit tests yet: the build is the test" }
+            target [Build] {
+                for project in testProjects do
+                    // A multi-targeted test project needs the full path of its project file: with a relative path the SDK
+                    // looks for it a second time below the project directory, once per target framework.
+                    let projectFile = Path.GetFullPath(Path.Combine(project, Path.GetFileName project + ".csproj"))
+                    sh $"dotnet test --project {projectFile} -c Release" }
+
+        | Integration ->
+            target [Build] {
+                for project in integrationProjects do
+                    let projectFile = Path.GetFullPath(Path.Combine(project, Path.GetFileName project + ".csproj"))
+                    sh $"dotnet test --project {projectFile} -c Release" }
+
+        | Api ->
+            target [] {
+                let! restored = succeeds $"dotnet tool restore"
+                if not restored then sh $"dotnet tool restore"
+                sh $"dotnet build -c Release"
+                sh $"dotnet assembly-differ api -o api {apiProjects}" }
+
+        | VerifyApi ->
+            target [] {
+                let! restored = succeeds $"dotnet tool restore"
+                if not restored then sh $"dotnet tool restore"
+                sh $"dotnet build -c Release"
+                sh $"dotnet assembly-differ api --verify api {apiProjects}" }
 
         | PristineCheck ->
             step [] {
@@ -103,7 +153,7 @@ let main argv =
         | Release ->
             command {
                 requires [PristineCheck; Test]
-                composes [GeneratePackages; ValidatePackages] }
+                composes [GeneratePackages; ValidatePackages; VerifyApi] }
 
         | Publish ->
             command {

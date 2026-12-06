@@ -1,0 +1,121 @@
+assembly Elastic.Stack.ArtifactsApi
+using SemVer: Range, Version
+using System: Func<,>, Lazy<>
+using interface System: IComparable<>
+using System.Collections.Generic: IReadOnlyCollection<>
+using struct System.Runtime.InteropServices: OSPlatform
+
+namespace Elastic.Stack.ArtifactsApi
+  class Artifact
+    string Archive { get; }
+    string AscUrl { get; }
+    string BuildHash { get; }
+    string DownloadUrl { get; }
+    string FolderInZip { get; }
+    string LocalFolderName { get; }
+    string ProductName { get; }
+    string ShaUrl { get; }
+    ArtifactBuildState State { get; }
+    Version Version { get; }
+
+  enum ArtifactBuildState
+    Released = 0
+    Snapshot = 1
+    BuildCandidate = 2
+
+  class ElasticVersion : Version, IComparable<string>
+    protected ElasticVersion(string version, ArtifactBuildState state, string buildHash = null)
+    ArtifactBuildState ArtifactBuildState { get; }
+    Artifact Artifact(Product product)
+    int CompareTo(string other)
+    override bool Equals(object obj)
+    static ElasticVersion From(string managedVersionString)
+    override int GetHashCode()
+    bool InRange(Range versionRange)
+    bool InRange(string range)
+    static bool operator ==(ElasticVersion first, string second)
+    static bool operator ==(string first, ElasticVersion second)
+    static bool operator >(ElasticVersion first, string second)
+    static bool operator >(string first, ElasticVersion second)
+    static bool operator >=(ElasticVersion first, string second)
+    static bool operator >=(string first, ElasticVersion second)
+    static bool operator !=(ElasticVersion first, string second)
+    static bool operator !=(string first, ElasticVersion second)
+    static bool operator <(ElasticVersion first, string second)
+    static bool operator <(string first, ElasticVersion second)
+    static bool operator <=(ElasticVersion first, string second)
+    static bool operator <=(string first, ElasticVersion second)
+    static implicit operator ElasticVersion(string version)
+
+namespace Elastic.Stack.ArtifactsApi.Products
+  class ElasticsearchPlugin : SubProduct
+    ElasticsearchPlugin(string plugin, Func<ElasticVersion, bool> isValid = null, Func<ElasticVersion, string> listName = null)
+    static ElasticsearchPlugin AnalysisIcu { get; }
+    static ElasticsearchPlugin AnalysisKuromoji { get; }
+    static ElasticsearchPlugin AnalysisPhonetic { get; }
+    static ElasticsearchPlugin AnalysisSmartCn { get; }
+    static ElasticsearchPlugin AnalysisStempel { get; }
+    static ElasticsearchPlugin AnalysisUkrainian { get; }
+    static ElasticsearchPlugin DeleteByQuery { get; }
+    static ElasticsearchPlugin DiscoveryAzureClassic { get; }
+    static ElasticsearchPlugin DiscoveryEC2 { get; }
+    static ElasticsearchPlugin DiscoveryFile { get; }
+    static ElasticsearchPlugin DiscoveryGCE { get; }
+    static ElasticsearchPlugin IngestAttachment { get; }
+    static ElasticsearchPlugin IngestGeoIp { get; }
+    static ElasticsearchPlugin IngestUserAgent { get; }
+    static ElasticsearchPlugin MapperAttachment { get; }
+    static ElasticsearchPlugin MapperMurmur3 { get; }
+    static ElasticsearchPlugin MapperSize { get; }
+    static ElasticsearchPlugin RepositoryAzure { get; }
+    static ElasticsearchPlugin RepositoryGCS { get; }
+    static ElasticsearchPlugin RepositoryHDFS { get; }
+    static ElasticsearchPlugin RepositoryS3 { get; }
+    static ElasticsearchPlugin StoreSMB { get; }
+    static ElasticsearchPlugin XPack { get; }
+
+  class Product
+    protected Product(string productName, SubProduct relatedProduct, ElasticVersion platformVersionSuffixAfter = null)
+    static Product Elasticsearch { get; }
+    string Extension { get; }
+    static Product Kibana { get; }
+    string Moniker { get; }
+    bool PlatformDependent { get; }
+    ElasticVersion PlatformSuffixAfter { get; }
+    string ProductName { get; }
+    SubProduct SubProduct { get; }
+    static Product ElasticsearchPlugin(ElasticsearchPlugin plugin)
+    static Product From(string product, SubProduct subProduct = null, ElasticVersion platformInZipAfter = null)
+    string PatchDownloadUrl(string downloadUrl)
+    override string ToString()
+
+  class SubProduct
+    SubProduct(string subProject, Func<ElasticVersion, bool> isValid = null, Func<ElasticVersion, string> listName = null)
+    Func<string, string> PatchDownloadUrl { get; set; }
+    bool PlatformDependent { get; protected set; }
+    ElasticVersion ShippedByDefaultAsOf { get; set; }
+    string SubProductName { get; }
+    string GetExistsMoniker(ElasticVersion version)
+    bool IsIncludedOutOfTheBox(ElasticVersion version)
+    bool IsValid(ElasticVersion version)
+    override string ToString()
+
+namespace Elastic.Stack.ArtifactsApi.Resolvers
+  static class ApiResolver
+    static string FetchJson(string path)
+    static string GetBuildHash(string url)
+    static bool IsReleasedVersion(string version)
+    static string LatestBuildHash(string version)
+
+  static class ReleasedVersionResolver
+    static bool TryResolve(Product product, Version version, OSPlatform os, out Artifact artifact)
+
+  static class SnapshotApiResolver
+    static readonly Lazy<IReadOnlyCollection<Version>> AvailableVersions
+    static Version LatestReleaseOrSnapshot { get; }
+    static Version LatestReleaseOrSnapshotForMajor(int major)
+    static Version LatestSnapshotForMajor(int major)
+    static bool TryResolve(Product product, Version version, OSPlatform os, string filters, out Artifact artifact)
+
+  static class StagingVersionResolver
+    static bool TryResolve(Product product, Version version, string buildHash, out Artifact artifact)

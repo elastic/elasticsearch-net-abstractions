@@ -1,0 +1,117 @@
+assembly Elastic.Elasticsearch.Xunit
+using Elastic.Elasticsearch.Ephemeral: EphemeralCluster<>, EphemeralClusterConfiguration, IEphemeralCluster, IEphemeralCluster<>
+using struct Elastic.Elasticsearch.Ephemeral: ClusterFeatures
+using Elastic.Elasticsearch.Ephemeral.Plugins: ElasticsearchPlugins
+using Elastic.Elasticsearch.Ephemeral.Tasks: ClusterComposeTask
+using Elastic.Elasticsearch.Managed: ICluster<>
+using Elastic.Stack.ArtifactsApi: ElasticVersion
+using Nullean.Xunit.Partitions: PartitionOptions, PartitionOptionsAttribute, PartitionTestFramework<,,>
+using interface Nullean.Xunit.Partitions.Sdk: ITestAssemblyRunnerFactory, ITestFrameworkDiscovererFactory
+using SemVer: Range
+using System: Attribute, AttributeUsageAttribute, Func<,>, ObsoleteAttribute, Type
+using struct System: TimeSpan
+using System.Collections.Generic: IEnumerable<>, IList<>
+using System.Runtime.Serialization: IgnoreDataMemberAttribute
+using System.Threading: CancellationTokenSource
+using System.Threading.Tasks: Task<>
+using Xunit: FactAttribute
+using Xunit.Abstractions: IAssemblyInfo, IAttributeInfo, IMessageSink, ISourceInformationProvider, ITestAssembly, ITestFrameworkDiscoveryOptions, ITestFrameworkExecutionOptions, ITestMethod
+using interface Xunit.Abstractions: ITestCase, IXunitSerializable
+using Xunit.Sdk: ExceptionAggregator, IMessageBus, RunSummary, TestMethodTestCase, XunitTestAssemblyRunner, XunitTestCaseDiscovererAttribute, XunitTestFrameworkDiscoverer
+using interface Xunit.Sdk: IXunitTestCase, IXunitTestCaseDiscoverer
+
+namespace Elastic.Elasticsearch.Xunit
+  [AttributeUsage(AttributeTargets.Assembly)]
+  class ElasticXunitConfigurationAttribute : PartitionOptionsAttribute
+    ElasticXunitConfigurationAttribute(Type type)
+
+  class ElasticXunitRunOptions : PartitionOptions
+    ElasticXunitRunOptions()
+    [Obsolete("Use PartitionFilterRegex instead", false)]
+    [IgnoreDataMember]
+    string ClusterFilter { get; set; }
+    bool IntegrationTestsMayUseAlreadyRunningNode { get; set; }
+    bool RunIntegrationTests { get; set; }
+    bool RunUnitTests { get; set; }
+    [Obsolete("Use ParitionFilterRegex instead", false)]
+    [IgnoreDataMember]
+    string TestFilter { get; set; }
+    ElasticVersion Version { get; set; }
+    override void SetOptions(ITestFrameworkDiscoveryOptions discoveryOptions)
+    override void SetOptions(ITestFrameworkExecutionOptions executionOptions)
+
+  static class ElasticXunitRunner
+    static IEphemeralCluster<XunitClusterConfiguration> CurrentCluster { get; }
+
+  class PrintXunitAfterStartedTask : ClusterComposeTask
+    PrintXunitAfterStartedTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  abstract class XunitClusterBase : XunitClusterBase<XunitClusterConfiguration>
+    protected XunitClusterBase(XunitClusterConfiguration configuration)
+
+  abstract class XunitClusterBase<TConfiguration> : EphemeralCluster<TConfiguration> where TConfiguration : XunitClusterConfiguration
+    protected XunitClusterBase(TConfiguration configuration)
+
+  class XunitClusterConfiguration : EphemeralClusterConfiguration
+    XunitClusterConfiguration(ElasticVersion version, ClusterFeatures features = ClusterFeatures.None, ElasticsearchPlugins plugins = null, int numberOfNodes = 1)
+    int MaxConcurrency { get; set; }
+    protected override string NodePrefix { get; }
+    TimeSpan? Timeout { get; set; }
+
+  static class XunitClusterExtensions
+    static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, T> getOrAdd)
+
+namespace Elastic.Elasticsearch.Xunit.Sdk
+  class ElasticTestFramework : PartitionTestFramework<ElasticXunitRunOptions, TestAssemblyRunnerFactory, ElasticTestFrameworkDiscovererFactory>
+    ElasticTestFramework(IMessageSink messageSink)
+
+  class ElasticTestFrameworkDiscovererFactory : ITestFrameworkDiscovererFactory
+    ElasticTestFrameworkDiscovererFactory()
+    XunitTestFrameworkDiscoverer Create<TOptions>(IAssemblyInfo assemblyInfo, ISourceInformationProvider sourceProvider, IMessageSink diagnosticMessageSink) where TOptions : PartitionOptions, new()
+
+  class TestAssemblyRunnerFactory : ITestAssemblyRunnerFactory
+    TestAssemblyRunnerFactory()
+    XunitTestAssemblyRunner Create(ITestAssembly testAssembly, IEnumerable<IXunitTestCase> testCases, IMessageSink diagnosticMessageSink, IMessageSink executionMessageSink, ITestFrameworkExecutionOptions executionOptions)
+
+namespace Elastic.Elasticsearch.Xunit.XunitPlumbing
+  abstract class ElasticTestCaseDiscoverer : IXunitTestCaseDiscoverer
+    protected ElasticTestCaseDiscoverer(IMessageSink diagnosticMessageSink)
+    protected readonly IMessageSink DiagnosticMessageSink
+    IEnumerable<IXunitTestCase> Discover(ITestFrameworkDiscoveryOptions discoveryOptions, ITestMethod testMethod, IAttributeInfo factAttribute)
+    protected static IList<IAttributeInfo> GetAttributes<TAttribute>(ITestMethod testMethod) where TAttribute : Attribute
+    protected virtual bool SkipMethod(ITestFrameworkDiscoveryOptions discoveryOptions, ITestMethod testMethod, out string skipReason)
+
+  [XunitTestCaseDiscoverer("Elastic.Elasticsearch.Xunit.XunitPlumbing.IntegrationTestDiscoverer", "Elastic.Elasticsearch.Xunit")]
+  class I : FactAttribute
+    I()
+
+  interface IClusterFixture<out TCluster> where TCluster : ICluster<EphemeralClusterConfiguration>, new()
+
+  class IntegrationTestDiscoverer : ElasticTestCaseDiscoverer
+    IntegrationTestDiscoverer(IMessageSink diagnosticMessageSink)
+    protected override bool SkipMethod(ITestFrameworkDiscoveryOptions discoveryOptions, ITestMethod testMethod, out string skipReason)
+
+  abstract class SkipTestAttributeBase : Attribute
+    protected SkipTestAttributeBase()
+    abstract string Reason { get; }
+    abstract bool Skip { get; }
+
+  class SkipVersionAttribute : Attribute
+    SkipVersionAttribute(string skipVersionRangesSeparatedByComma, string reason)
+    IList<Range> Ranges { get; }
+    string Reason { get; }
+
+  class SkippingTestCase : TestMethodTestCase, IXunitTestCase, ITestCase, IXunitSerializable
+    SkippingTestCase()
+    SkippingTestCase(string skipReason, ITestMethod testMethod, object[] testMethodArguments = null)
+    int Timeout { get; }
+    Task<RunSummary> RunAsync(IMessageSink diagnosticMessageSink, IMessageBus messageBus, object[] constructorArguments, ExceptionAggregator aggregator, CancellationTokenSource cancellationTokenSource)
+
+  [XunitTestCaseDiscoverer("Elastic.Elasticsearch.Xunit.XunitPlumbing.UnitTestDiscoverer", "Elastic.Elasticsearch.Xunit")]
+  class U : FactAttribute
+    U()
+
+  class UnitTestDiscoverer : ElasticTestCaseDiscoverer
+    UnitTestDiscoverer(IMessageSink diagnosticMessageSink)
+    protected override bool SkipMethod(ITestFrameworkDiscoveryOptions discoveryOptions, ITestMethod testMethod, out string skipReason)

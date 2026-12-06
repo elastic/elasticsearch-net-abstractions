@@ -1,0 +1,15 @@
+assembly Elastic.TUnit.Elasticsearch
+using Elastic.Clients.Elasticsearch: ElasticsearchClient, ElasticsearchClientSettings
+using Elastic.Stack.ArtifactsApi: ElasticVersion
+using Elastic.TUnit.Elasticsearch.Core: ElasticsearchCluster<>, ElasticsearchConfiguration
+using System.IO: TextWriter
+
+namespace Elastic.TUnit.Elasticsearch
+  static class ElasticsearchClientSettingsExtensions
+    static ElasticsearchClientSettings WireTUnitOutput(this ElasticsearchClientSettings settings, TextWriter output)
+
+  class ElasticsearchCluster : ElasticsearchCluster<ElasticsearchConfiguration>
+    ElasticsearchCluster(ElasticVersion version)
+    ElasticsearchCluster(ElasticsearchConfiguration configuration)
+    ElasticsearchCluster(string version)
+    virtual ElasticsearchClient Client { get; }

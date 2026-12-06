@@ -1,0 +1,257 @@
+assembly Elastic.Elasticsearch.Ephemeral
+using Elastic.Elasticsearch.Managed: ClusterBase<>
+using interface Elastic.Elasticsearch.Managed: ICluster, ICluster<>
+using Elastic.Elasticsearch.Managed.Configuration: ClusterConfiguration<>
+using Elastic.Elasticsearch.Managed.FileSystem: NodeFileSystem
+using Elastic.Stack.ArtifactsApi: ElasticVersion
+using Elastic.Stack.ArtifactsApi.Products: ElasticsearchPlugin
+using ProcNet.Std: IConsoleLineHandler
+using System: FlagsAttribute, Uri
+using interface System: IDisposable
+using System.Collections.Generic: ICollection<>, IEnumerable<>, IList<>
+using System.Collections.ObjectModel: ReadOnlyCollection<>
+using System.Net.Http: HttpResponseMessage
+using System.Text: Encoding
+
+namespace Elastic.Elasticsearch.Ephemeral
+  class ClusterAuthentication
+    ClusterAuthentication()
+    static ClusterAuthentication.XPackCredentials Admin { get; }
+    static ClusterAuthentication.XPackCredentials[] AllUsers { get; }
+    static ClusterAuthentication.XPackCredentials User { get; }
+    class XPackCredentials
+      XPackCredentials()
+      string Password { get; }
+      string Role { get; set; }
+      string Username { get; set; }
+
+  [Flags]
+  enum ClusterFeatures
+    None = 1
+    XPack = 2
+    Security = 4
+    SSL = 8
+
+  class EphemeralCluster : EphemeralCluster<EphemeralClusterConfiguration>
+    EphemeralCluster(EphemeralClusterConfiguration clusterConfiguration)
+    EphemeralCluster(ElasticVersion version, int numberOfNodes = 1)
+
+  class EphemeralClusterComposerBase
+    protected EphemeralClusterComposerBase()
+    protected static IEnumerable<IClusterComposeTask> AfterStartedTasks { get; }
+    protected static IEnumerable<IClusterComposeTask> BeforeStart { get; }
+    protected static IEnumerable<IClusterTeardownTask> NodeStoppedTasks { get; }
+
+  class EphemeralClusterComposer<TConfiguration> : EphemeralClusterComposerBase where TConfiguration : EphemeralClusterConfiguration
+    EphemeralClusterComposer(IEphemeralCluster<TConfiguration> cluster)
+    void Install()
+    void OnAfterStart()
+    void OnBeforeStart()
+    void OnStop()
+
+  class EphemeralClusterConfiguration : ClusterConfiguration<EphemeralFileSystem>
+    EphemeralClusterConfiguration(ElasticVersion version, ClusterFeatures features, ElasticsearchPlugins plugins = null, int numberOfNodes = 1)
+    EphemeralClusterConfiguration(ElasticVersion version, ElasticsearchPlugins plugins = null, int numberOfNodes = 1)
+    IList<IClusterComposeTask> AdditionalAfterStartedTasks { get; }
+    IList<IClusterComposeTask> AdditionalBeforeNodeStartedTasks { get; }
+    bool AutoWireKnownProxies { get; set; }
+    bool EnableSecurity { get; }
+    bool EnableSsl { get; }
+    ClusterFeatures Features { get; }
+    protected virtual string NodePrefix { get; }
+    ElasticsearchPlugins Plugins { get; }
+    bool SkipBuiltInAfterStartTasks { get; set; }
+    XPackTrialMode TrialMode { get; set; }
+    bool ValidatePluginsToInstall { get; }
+    bool XPackInstalled { get; }
+    string XPackLicenseJson { get; set; }
+    void AddSecuritySetting(string key, string value, string range)
+    void AddSecuritySetting(string key, string value)
+    override string CreateNodeName(int? node)
+
+  abstract class EphemeralCluster<TConfiguration> : ClusterBase<TConfiguration>, IEphemeralCluster<TConfiguration>, IEphemeralCluster, ICluster, ICluster<TConfiguration>, IDisposable where TConfiguration : EphemeralClusterConfiguration
+    protected EphemeralCluster(TConfiguration clusterConfiguration)
+    protected EphemeralClusterComposer<TConfiguration> Composer { get; }
+    bool CachingAndCachedHomeExists()
+    static string CalculateSha1(string text, Encoding enc)
+    virtual string GetCacheFolderName()
+    virtual ICollection<Uri> NodesUris(string hostName = null)
+    protected override void OnAfterStarted()
+    protected override void OnBeforeStart()
+    protected override void OnDispose()
+    protected override string SeeLogsMessage(string message)
+
+  class EphemeralFileSystem : NodeFileSystem
+    EphemeralFileSystem(ElasticVersion version, string clusterName)
+    string CaCertificate { get; }
+    string CaPrivateKey { get; }
+    string CertificateFolderName { get; }
+    string CertificateNodeName { get; }
+    string CertificatesPath { get; }
+    string ClientCertificate { get; }
+    string ClientCertificateFilename { get; }
+    string ClientCertificateName { get; }
+    string ClientPrivateKey { get; }
+    override string ConfigPath { get; }
+    override string DataPath { get; }
+    override string LogsPath { get; }
+    string NodeCertificate { get; }
+    string NodePrivateKey { get; }
+    override string RepositoryPath { get; }
+    string TempFolder { get; }
+    string UnusedCaCertificate { get; }
+    string UnusedCertificateFolderName { get; }
+    string UnusedCertificatesPath { get; }
+    string UnusedClientCertificate { get; }
+    protected static string EphemeralHome(ElasticVersion version, string clusterName)
+
+  interface IEphemeralCluster : ICluster
+    bool CachingAndCachedHomeExists()
+    string GetCacheFolderName()
+    ICollection<Uri> NodesUris(string hostName = null)
+
+  interface IEphemeralCluster<out TConfiguration> : IEphemeralCluster, ICluster, ICluster<TConfiguration>, IDisposable where TConfiguration : EphemeralClusterConfiguration
+
+  static class SecurityRealms
+    const string FileRealm = "file1"
+    const string PkiRealm = "pki1"
+
+  enum XPackTrialMode
+    None = 0
+    Basic = 1
+    Trial = 2
+
+namespace Elastic.Elasticsearch.Ephemeral.Plugins
+  class ElasticsearchPlugins : ReadOnlyCollection<ElasticsearchPlugin>
+    ElasticsearchPlugins(params ElasticsearchPlugin[] list)
+    ElasticsearchPlugins(IList<ElasticsearchPlugin> list)
+    static ElasticsearchPlugins Supported { get; }
+    override string ToString()
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks
+  abstract class ClusterComposeTask : IClusterComposeTask
+    protected ClusterComposeTask()
+    protected static string BinarySuffix { get; }
+    protected static bool IsWindows { get; }
+    protected static void CopyFolder(string source, string target, bool overwrite = true)
+    protected static void DownloadFile(string from, string to)
+    protected static void ExecuteBinary(EphemeralClusterConfiguration config, IConsoleLineHandler writer, string binary, string description, params string[] arguments)
+    protected static void Extract(string file, string toFolder)
+    protected HttpResponseMessage Get(IEphemeralCluster<EphemeralClusterConfiguration> cluster, string path, string query)
+    protected string GetResponseException(HttpResponseMessage m)
+    protected string GetResponseString(HttpResponseMessage m)
+    protected HttpResponseMessage Post(IEphemeralCluster<EphemeralClusterConfiguration> cluster, string path, string query, string json)
+    abstract void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+    protected static void WriteFileIfNotExist(string fileLocation, string contents)
+
+  interface IClusterComposeTask
+    void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  interface IClusterTeardownTask
+    void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster, bool nodeStarted)
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.AfterNodeStoppedTasks
+  class CleanUpDirectoriesAfterNodeStopped : IClusterTeardownTask
+    CleanUpDirectoriesAfterNodeStopped()
+    void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster, bool nodeStarted)
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.BeforeStartNodeTasks
+  class CacheElasticsearchInstallation : ClusterComposeTask
+    CacheElasticsearchInstallation()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class CreateEphemeralDirectory : ClusterComposeTask
+    CreateEphemeralDirectory()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class PrintYamlContents : ClusterComposeTask
+    PrintYamlContents()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.BeforeStartNodeTasks.XPack
+  class AddClientCertificateRoleMappingTask : ClusterComposeTask
+    AddClientCertificateRoleMappingTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class EnsureSecurityRealms : ClusterComposeTask
+    EnsureSecurityRealms()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class EnsureSecurityRolesFileExists : ClusterComposeTask
+    EnsureSecurityRolesFileExists()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class EnsureSecurityUsersInDefaultRealmAreAdded : ClusterComposeTask
+    EnsureSecurityUsersInDefaultRealmAreAdded()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class GenerateCertificatesTask : ClusterComposeTask
+    GenerateCertificatesTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks
+  class CopyCachedEsInstallation : ClusterComposeTask
+    CopyCachedEsInstallation()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class CreateLocalApplicationDirectory : ClusterComposeTask
+    CreateLocalApplicationDirectory()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class DownloadElasticsearchVersion : ClusterComposeTask
+    DownloadElasticsearchVersion()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class EnsureElasticsearchBatWorksAcrossDrives : ClusterComposeTask
+    EnsureElasticsearchBatWorksAcrossDrives()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class EnsureJavaHomeEnvironmentVariableIsSet : ClusterComposeTask
+    EnsureJavaHomeEnvironmentVariableIsSet()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class InstallPlugins : ClusterComposeTask
+    InstallPlugins()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class PrintConfiguration : ClusterComposeTask
+    PrintConfiguration()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class SetElasticsearchBundledJdkJavaHome : ClusterComposeTask
+    SetElasticsearchBundledJdkJavaHome()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class UnzipElasticsearch : ClusterComposeTask
+    UnzipElasticsearch()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks.XPack
+  class EnsureXPackEnvBinaryExists : ClusterComposeTask
+    EnsureXPackEnvBinaryExists()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class PathXPackInBatFile : ClusterComposeTask
+    PathXPackInBatFile()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.ValidationTasks
+  class PostLicenseTask : ClusterComposeTask
+    PostLicenseTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class ValidateClusterStateTask : ClusterComposeTask
+    ValidateClusterStateTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class ValidateLicenseTask : ClusterComposeTask
+    ValidateLicenseTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class ValidatePluginsTask : ClusterComposeTask
+    ValidatePluginsTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  class ValidateRunningVersion : ClusterComposeTask
+    ValidateRunningVersion()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)

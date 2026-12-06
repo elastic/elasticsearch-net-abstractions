@@ -1,0 +1,83 @@
+assembly Elastic.XunitV3.Elasticsearch.Core
+using Elastic.Elasticsearch.Ephemeral: EphemeralCluster<>, EphemeralClusterConfiguration, IEphemeralCluster, IEphemeralCluster<>
+using struct Elastic.Elasticsearch.Ephemeral: ClusterFeatures
+using Elastic.Elasticsearch.Ephemeral.Plugins: ElasticsearchPlugins
+using Elastic.Elasticsearch.Ephemeral.Tasks: ClusterComposeTask
+using Elastic.Stack.ArtifactsApi: ElasticVersion
+using Nullean.Xunit.Partitions.v3: PartitionOptions, PartitionOptionsAttribute, PartitionTestFramework<>
+using interface Nullean.Xunit.Partitions.v3.Sdk: IPartitionFixture<>, IPartitionLifetime
+using SemVer: Range
+using System: AttributeUsageAttribute, Func<,,>, Func<,>, Type, Uri
+using struct System: TimeSpan
+using interface System: IAsyncDisposable
+using System.Collections.Generic: ICollection<>, IList<>
+using System.IO: TextWriter
+using System.Reflection: MethodInfo
+using struct System.Threading: CancellationToken
+using System.Threading.Tasks: Task
+using struct System.Threading.Tasks: ValueTask
+using interface Xunit: IAsyncLifetime
+using Xunit.v3: BeforeAfterTestAttribute, IXunitTest
+
+namespace Elastic.XunitV3.Elasticsearch.Core
+  class ElasticTestFramework : PartitionTestFramework<ElasticXunitRunOptions>
+    ElasticTestFramework()
+
+  [AttributeUsage(AttributeTargets.Assembly)]
+  class ElasticXunitConfigurationAttribute : PartitionOptionsAttribute
+    ElasticXunitConfigurationAttribute(Type type)
+
+  class ElasticXunitRunOptions : PartitionOptions
+    ElasticXunitRunOptions()
+    ElasticVersion Version { get; set; }
+
+  static class ElasticsearchClusterExtensions
+    static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, T> getOrAdd)
+    static T GetOrAddClient<T>(this IEphemeralCluster cluster, Func<IEphemeralCluster, TextWriter, T> getOrAdd)
+
+  abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TConfiguration>, IPartitionLifetime, IAsyncLifetime, IAsyncDisposable where TConfiguration : ElasticsearchConfiguration
+    protected ElasticsearchCluster(TConfiguration configuration)
+    string ExternalApiKey { get; }
+    bool IsExternal { get; }
+    ValueTask DisposeAsync()
+    ValueTask InitializeAsync()
+    override ICollection<Uri> NodesUris(string hostName = null)
+    protected virtual ExternalClusterConfiguration TryUseExternalCluster()
+
+  class ElasticsearchConfiguration : EphemeralClusterConfiguration
+    ElasticsearchConfiguration(ElasticVersion version, ClusterFeatures features = ClusterFeatures.None, ElasticsearchPlugins plugins = null, int numberOfNodes = 1)
+    int? MaxConcurrency { get; set; }
+    protected override string NodePrefix { get; }
+    TimeSpan ProgressInterval { get; set; }
+    bool? ShowBootstrapDiagnostics { get; set; }
+    TimeSpan StartTimeout { get; set; }
+
+  abstract class ElasticsearchTestBase<TCluster> : IClusterFixture<TCluster>, IPartitionFixture<TCluster> where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
+    protected ElasticsearchTestBase(TCluster cluster)
+    protected TCluster Cluster { get; }
+
+  class ExternalClusterConfiguration
+    ExternalClusterConfiguration(Uri uri, string apiKey = null)
+    string ApiKey { get; }
+    Uri Uri { get; }
+    Task ValidateAsync(TimeSpan? timeout = default, CancellationToken ctx = default)
+
+  interface IClusterFixture<TCluster> : IPartitionFixture<TCluster> where TCluster : IPartitionLifetime
+
+  class PrintAfterStartedTask : ClusterComposeTask
+    PrintAfterStartedTask()
+    override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+
+  [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+  abstract class SkipTestAttribute : BeforeAfterTestAttribute
+    protected SkipTestAttribute()
+    abstract string Reason { get; }
+    abstract bool Skip { get; }
+    override void Before(MethodInfo methodUnderTest, IXunitTest test)
+
+  [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+  class SkipVersionAttribute : BeforeAfterTestAttribute
+    SkipVersionAttribute(string skipVersionRangesSeparatedByComma, string reason)
+    IList<Range> Ranges { get; }
+    string Reason { get; }
+    override void Before(MethodInfo methodUnderTest, IXunitTest test)

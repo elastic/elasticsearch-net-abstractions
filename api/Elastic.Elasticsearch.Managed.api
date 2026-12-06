@@ -1,0 +1,213 @@
+assembly Elastic.Elasticsearch.Managed
+using Elastic.Stack.ArtifactsApi: Artifact, ElasticVersion
+using ProcNet: ObservableProcess, StartArguments
+using ProcNet.Std: LineOut
+using interface ProcNet.Std: IConsoleLineHandler
+using System: Action, Action<>, Exception, Func<,,>
+using struct System: TimeSpan
+using interface System: IDisposable
+using System.Collections.Generic: IList<>, List<>
+using System.Collections.ObjectModel: ReadOnlyCollection<>
+using System.Threading: WaitHandle
+
+namespace Elastic.Elasticsearch.Managed
+  abstract class ClusterBase : ClusterBase<ClusterConfiguration>
+    protected ClusterBase(ClusterConfiguration clusterConfiguration)
+
+  abstract class ClusterBase<TConfiguration> : ICluster<TConfiguration>, ICluster, IDisposable where TConfiguration : IClusterConfiguration<NodeFileSystem>
+    protected ClusterBase(TConfiguration clusterConfiguration)
+    TConfiguration ClusterConfiguration { get; }
+    virtual string ClusterMoniker { get; }
+    DetectedProxySoftware DetectedProxy { get; }
+    INodeFileSystem FileSystem { get; }
+    ReadOnlyCollection<ElasticsearchNode> Nodes { get; }
+    bool Started { get; }
+    IConsoleLineHandler Writer { get; }
+    void Dispose()
+    protected virtual void ModifyNodeConfiguration(NodeConfiguration nodeConfiguration, int port)
+    protected virtual void OnAfterStarted()
+    protected virtual void OnBeforeStart()
+    protected virtual void OnDispose()
+    protected virtual string SeeLogsMessage(string message)
+    protected virtual void SeedCluster()
+    IDisposable Start()
+    IDisposable Start(IConsoleLineHandler writer, TimeSpan waitForStarted)
+    IDisposable Start(TimeSpan waitForStarted)
+    void WaitForExit(TimeSpan waitForCompletion)
+
+  enum DetectedProxySoftware
+    None = 0
+    Fiddler = 1
+    MitmProxy = 2
+
+  class ElasticsearchCleanExitException : Exception
+    ElasticsearchCleanExitException(string message, Exception innerException)
+    ElasticsearchCleanExitException(string message)
+
+  class ElasticsearchCluster : ClusterBase
+    ElasticsearchCluster(ClusterConfiguration clusterConfiguration)
+
+  class ElasticsearchNode : ObservableProcess
+    ElasticsearchNode(NodeConfiguration config)
+    ElasticsearchNode(ElasticVersion version, string elasticsearchHome = null)
+    bool AssumeStartedOnNotEnoughMasterPing { get; set; }
+    int? HostProcessId { get; }
+    Exception LastSeenException { get; set; }
+    NodeConfiguration NodeConfiguration { get; }
+    bool NodeStarted { get; }
+    int? Port { get; }
+    override int? ProcessId { get; }
+    WaitHandle StartedHandle { get; }
+    string Version { get; }
+    protected override bool ContinueReadingFromProcessReaders()
+    protected override bool KeepBufferingLines(LineOut c)
+    protected override void OnBeforeSetCompletedHandle()
+    protected override void OnBeforeWaitForEndOfStreamsError(TimeSpan waited)
+    IDisposable Start()
+    IDisposable Start(IConsoleLineHandler writer, TimeSpan waitForStarted)
+    IDisposable Start(TimeSpan waitForStarted)
+    IDisposable SubscribeLines()
+    IDisposable SubscribeLines(IConsoleLineHandler writer, Action<LineOut> onNext, Action<Exception> onError, Action onCompleted)
+    IDisposable SubscribeLines(IConsoleLineHandler writer, Action<LineOut> onNext, Action<Exception> onError)
+    IDisposable SubscribeLines(IConsoleLineHandler writer, Action<LineOut> onNext)
+    IDisposable SubscribeLines(IConsoleLineHandler writer)
+    bool WaitForStarted(TimeSpan timeout)
+
+  interface ICluster
+    string ClusterMoniker { get; }
+    DetectedProxySoftware DetectedProxy { get; }
+    INodeFileSystem FileSystem { get; }
+    ReadOnlyCollection<ElasticsearchNode> Nodes { get; }
+    bool Started { get; }
+
+  interface ICluster<out TConfiguration> : ICluster, IDisposable where TConfiguration : IClusterConfiguration<NodeFileSystem>
+    TConfiguration ClusterConfiguration { get; }
+    IConsoleLineHandler Writer { get; }
+    IDisposable Start()
+    IDisposable Start(IConsoleLineHandler writer, TimeSpan waitForStarted)
+    IDisposable Start(TimeSpan waitForStarted)
+
+namespace Elastic.Elasticsearch.Managed.Configuration
+  class ClusterConfiguration : ClusterConfiguration<NodeFileSystem>
+    ClusterConfiguration(ElasticVersion version, Func<ElasticVersion, string, NodeFileSystem> fileSystem = null, int numberOfNodes = 1, string clusterName = null)
+    ClusterConfiguration(ElasticVersion version, string esHome, int numberOfNodes = 1)
+
+  class ClusterConfiguration<TFileSystem> : IClusterConfiguration<TFileSystem> where TFileSystem : INodeFileSystem
+    ClusterConfiguration(ElasticVersion version, Func<ElasticVersion, string, TFileSystem> fileSystem, int numberOfNodes = 1, string clusterName = null)
+    Artifact Artifact { get; }
+    bool CacheEsHomeInstallation { get; set; }
+    string ClusterName { get; }
+    NodeSettings DefaultNodeSettings { get; }
+    TFileSystem FileSystem { get; }
+    string JavaHomeEnvironmentVariable { get; }
+    bool NoCleanupAfterNodeStopped { get; set; }
+    int NumberOfNodes { get; }
+    bool PrintYamlFilesInConfigFolder { get; set; }
+    bool ShowElasticsearchOutputAfterStarted { get; set; }
+    int StartingPortNumber { get; set; }
+    ElasticVersion Version { get; }
+    protected void Add(string key, string value, string range)
+    protected void Add(string key, string value)
+    string AttributeKey(string attribute)
+    virtual string CreateNodeName(int? node)
+
+  interface IClusterConfiguration<out TFileSystem> where TFileSystem : INodeFileSystem
+    bool CacheEsHomeInstallation { get; set; }
+    string ClusterName { get; }
+    NodeSettings DefaultNodeSettings { get; }
+    TFileSystem FileSystem { get; }
+    bool NoCleanupAfterNodeStopped { get; set; }
+    int NumberOfNodes { get; }
+    bool ShowElasticsearchOutputAfterStarted { get; set; }
+    int StartingPortNumber { get; set; }
+    ElasticVersion Version { get; }
+    string CreateNodeName(int? node)
+
+  class NodeConfiguration
+    NodeConfiguration(IClusterConfiguration<NodeFileSystem> clusterConfiguration, int? port = default, string nodePrefix = null)
+    NodeConfiguration(ElasticVersion version, int? port = default)
+    string[] CommandLineArguments { get; }
+    string DesiredNodeName { get; }
+    int? DesiredPort { get; }
+    INodeFileSystem FileSystem { get; }
+    Action<StartArguments> ModifyStartArguments { get; set; }
+    NodeSettings Settings { get; }
+    bool ShowElasticsearchOutputAfterStarted { get; set; }
+    ElasticVersion Version { get; }
+    TimeSpan WaitForShutdown { get; set; }
+    void Add(string key, string value)
+    string AttributeKey(string attribute)
+    void InitialMasterNodes(string initialMasterNodes)
+
+  struct NodeSetting
+    NodeSetting(string key, string value, string range)
+    readonly string Key { get; }
+    readonly string Value { get; }
+    readonly string VersionRange { get; }
+    override string ToString()
+
+  class NodeSettings : List<NodeSetting>
+    NodeSettings()
+    NodeSettings(NodeSettings settings)
+    void Add(string key, string value, string versionRange)
+    void Add(string key, string value)
+    void Add(string setting)
+    string[] ToCommandLineArguments(ElasticVersion version)
+
+namespace Elastic.Elasticsearch.Managed.ConsoleWriters
+  class ConsoleLineWriter : IConsoleLineHandler
+    ConsoleLineWriter()
+    void Handle(LineOut lineOut)
+    void Handle(Exception e)
+
+  static class ExceptionLineParser
+    static bool TryParseCause(string line, out string cause, out string message)
+    static bool TryParseStackTrace(string line, out string at, out string method, out string file, out string jar)
+
+  class LineHighlightWriter : IConsoleLineHandler
+    LineHighlightWriter()
+    LineHighlightWriter(IList<string> nodes)
+    void Handle(LineOut lineOut)
+    void Handle(Exception e)
+
+  static class LineOutParser
+    static bool TryGetPortNumber(string section, string message, out int port)
+    static bool TryParse(string line, out string date, out string level, out string section, out string node, out string message, out bool started)
+    static bool TryParseNodeInfo(string section, string message, out string version, out int? pid)
+
+  static class LineWriterExtensions
+    static void WriteDiagnostic(this IConsoleLineHandler writer, string message, string node)
+    static void WriteDiagnostic(this IConsoleLineHandler writer, string message)
+    static void WriteError(this IConsoleLineHandler writer, string message, string node)
+    static void WriteError(this IConsoleLineHandler writer, string message)
+
+namespace Elastic.Elasticsearch.Managed.FileSystem
+  interface INodeFileSystem
+    string Binary { get; }
+    string ConfigEnvironmentVariableName { get; }
+    string ConfigPath { get; }
+    string DataPath { get; }
+    string ElasticsearchHome { get; }
+    string LocalFolder { get; }
+    string LogsPath { get; }
+    string PluginBinary { get; }
+    string RepositoryPath { get; }
+
+  class NodeFileSystem : INodeFileSystem
+    NodeFileSystem(ElasticVersion version, string elasticsearchHome = null)
+    protected const string SubFolder = "ElasticManaged"
+    protected Artifact Artifact { get; }
+    string Binary { get; }
+    protected static string BinarySuffix { get; }
+    string ConfigEnvironmentVariableName { get; }
+    virtual string ConfigPath { get; }
+    virtual string DataPath { get; }
+    string ElasticsearchHome { get; }
+    string LocalFolder { get; }
+    virtual string LogsPath { get; }
+    string PluginBinary { get; }
+    virtual string RepositoryPath { get; }
+    protected ElasticVersion Version { get; }
+    protected static string AppDataFolder(ElasticVersion version)
+    protected static string GetApplicationDataDirectory()
+    protected static string GetEsHomeVariable()
