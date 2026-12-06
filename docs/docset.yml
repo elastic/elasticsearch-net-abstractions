@@ -1,0 +1,15 @@
+project: 'Elasticsearch .NET abstractions'
+products:
+  - id: elasticsearch-net-abstractions
+cross_links:
+  - docs-content
+toc:
+  - file: index.md
+  - file: artifacts-api.md
+  - file: managed.md
+  - file: ephemeral.md
+  - file: tunit.md
+  - file: xunit-v3.md
+  - file: xunit-v2.md
+subs:
+  es: "Elasticsearch"

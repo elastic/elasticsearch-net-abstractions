@@ -7,7 +7,7 @@
     <IsPackable>true</IsPackable>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/elastic/elasticsearch-net-abstractions</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/elastic/elasticsearch-net-abstractions</PackageProjectUrl>
+    <PackageProjectUrl>https://elastic.github.io/elasticsearch-net-abstractions/</PackageProjectUrl>
     <PackageReleaseNotes>https://github.com/elastic/elasticsearch-net-abstractions/releases</PackageReleaseNotes>
 
     <!-- The compiler maps source paths to the repository root, so the build does not depend on the folder it ran in. -->

@@ -30,6 +30,8 @@ Add `-s` to run a target without the targets it depends on (`mise run test -s`).
 - `api/`: the public API of every package, written by assembly-differ.
 - `examples/`: one project per integration. They are integration tests and not packable. `mise run integration` runs the TUnit and xUnit v3 minimal ones;
   the xUnit v2 ones run on VSTest, which `dotnet test` does not mix with Microsoft.Testing.Platform, so they are only built.
+- `docs/`: the documentation, built by [docs-builder](https://github.com/elastic/docs-builder) (`docs-build.yml` checks it on a pull request, `docs-pages.yml` publishes it to GitHub Pages).
+  A page per package is the README of that package (the Core packages' READMEs are a section of the page of their package), so a change to a README is a change to its page too.
 - `build/scripts`: the build. `build/keys`: the strong-name key the packages are signed with.
 
 ## Rules that bite

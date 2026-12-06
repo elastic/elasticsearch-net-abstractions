@@ -34,5 +34,5 @@ Observable abstraction for starting and stopping one or more Elasticsearch nodes
 
 ### [Elastic.Stack.ArtifactsApi](src/Elastic.Stack.ArtifactsApi/README.md)
 
-Resolves download URLs and metadata for Elastic Stack artifacts across released versions, snapshots (`latest`, `latest-MAJOR`, `MAJOR.MINOR.PATCH-SNAPSHOT`), and build candidates (`commit_hash:version`). Used internally by the ephemeral cluster packages to fetch the right Elasticsearch distribution.
+Resolves download URLs and metadata for Elastic Stack artifacts across released versions, snapshots (`latest`, `latest-MAJOR`, `MAJOR.MINOR.PATCH-SNAPSHOT`), and build candidates (`hash:version`), from the manifests of the builds. Used internally by the ephemeral cluster packages to fetch the right Elasticsearch distribution.
 
