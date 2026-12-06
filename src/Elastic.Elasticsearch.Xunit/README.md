@@ -1,28 +1,32 @@
 # Elastic.Elasticsearch.Xunit
 
-Write integration tests against Elasticsearch, such as `8.x` and `9.x`.
-Works with `.NET Core` and `.NET 4.6` and up.
+Write integration tests against Elasticsearch, such as `8.x` and `9.x`, with [xUnit v2](https://xunit.net/).
+The package targets `netstandard2.0`, `netstandard2.1`, `net462`, `net8.0`, `net10.0` and `net11.0`.
 
-Supports `dotnet xunit`, `dotnet test`, `xunit.console.runner` and tests will be runnable in your IDE through VSTest and jetBrains Rider.
+Tests run with `dotnet test` and in your IDE (Visual Studio, Rider, VS Code) through VSTest.
+
+On xUnit v3? Use [`Elastic.XunitV3.Elasticsearch`](https://www.nuget.org/packages/Elastic.XunitV3.Elasticsearch/) instead.
 
 
 ## Getting started
 
-**NOTE:** `Elastic.Xunit` supports both .NET core and Full Framework 4.6 and up. The getting started uses the new csproj
-from core but you can also use a full framework project.
+**NOTE:** `Elastic.Elasticsearch.Xunit` supports modern .NET and .NET Framework 4.6.2 and up. The getting started uses a
+modern .NET project. On .NET Framework, a project targeting `net472` is needed for `xunit.runner.visualstudio` 4.
 
 ### Create a class library project
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>netcoreapp3.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Elastic.Elasticsearch.Xunit" Version="<latest>" />
-    <!-- Add the following if you want to run tests in your IDE (Rider/VS/Code) -->
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.3.1" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="15.5.0" />
+    <!-- The xUnit v2 test framework and the runner, which also runs the tests in your IDE (Rider/VS/Code) -->
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
     
     <!-- Optional, use a decent assertions library :)  -->
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
@@ -50,9 +54,9 @@ public class MyTestCluster : XunitClusterBase
 {
 	/// <summary>
 	/// We pass our configuration instance to the base class.
-	/// We only configure it to run version 6.2.3 here but lots of additional options are available.
+	/// We only configure it to run the latest 9.x here but lots of additional options are available.
 	/// </summary>
-	public MyTestCluster() : base(new XunitClusterConfiguration("6.2.0")) { }
+	public MyTestCluster() : base(new XunitClusterConfiguration("latest-9")) { }
 }
 ```
 
@@ -68,25 +72,24 @@ public class ExampleTest : IClusterFixture<MyTestCluster>
 		//
 		// 1) We do not want to prescribe how to new up the client
 		//
-		// 2) We do not want Elastic.Xunit to depend on NEST. Elastic.Xunit can start clusters of any Elasticsearch version
-		//    and NEST Major.x is only tested and supported against Elasticsearch Major.x.
+		// 2) We do not want Elastic.Elasticsearch.Xunit to depend on a client. It can start clusters of any Elasticsearch version
+		//    and a client Major.x is only tested and supported against Elasticsearch Major.x.
 		//
 		this.Client = cluster.GetOrAddClient(c =>
 		{
 			var nodes = cluster.NodesUris();
-			var connectionPool = new StaticConnectionPool(nodes);
-			var settings = new ConnectionSettings(connectionPool)
-				.EnableDebugMode();
-			return new ElasticClient(settings);
+			var pool = new StaticNodePool(nodes);
+			var settings = new ElasticsearchClientSettings(pool).EnableDebugMode();
+			return new ElasticsearchClient(settings);
 		});
 	}
 
-	private ElasticClient Client { get; }
+	private ElasticsearchClient Client { get; }
 
 	/// <summary> [I] marks an integration test (like [Fact] would for plain Xunit) </summary>
 	[I] public void SomeTest()
 	{
-		var rootNodeInfo = this.Client.RootNodeInfo();
+		var rootNodeInfo = this.Client.Info();
 
 		rootNodeInfo.Name.Should().NotBeNullOrEmpty();
 	}

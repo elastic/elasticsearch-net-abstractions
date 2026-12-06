@@ -19,7 +19,7 @@ public class MyTestCluster : XunitClusterBase
 {
 	/// <summary>
 	///     We pass our configuration instance to the base class.
-	///     We only configure it to run version 6.2.3 here but lots of additional options are available.
+	///     We only configure it to run the latest 9.x here but lots of additional options are available.
 	/// </summary>
 	public MyTestCluster() : base(new XunitClusterConfiguration("latest-9"))
 	{ }
@@ -33,8 +33,8 @@ public class ExampleTest : IClusterFixture<MyTestCluster>
 		//
 		// 1) We do not want to prescribe how to create an instance of the client
 		//
-		// 2) We do not want Elastic.Elasticsearch.Xunit to depend on NEST. Elastic.Elasticsearch.Xunit can start 2.x, 5.x and 6.x clusters
-		//    and NEST Major.x is only tested and supported against Elasticsearch Major.x.
+		// 2) We do not want Elastic.Elasticsearch.Xunit to depend on a client. Elastic.Elasticsearch.Xunit can start clusters of any Elasticsearch version
+		//    and a client Major.x is only tested and supported against Elasticsearch Major.x.
 		//
 		Client = cluster.GetOrAddClient(c =>
 		{

@@ -22,7 +22,7 @@ Core xUnit v3 integration for ephemeral Elasticsearch clusters without an `Elast
 
 ### [Elastic.Elasticsearch.Xunit](src/Elastic.Elasticsearch.Xunit/README.md)
 
-xUnit v2 test framework integration for running integration tests against ephemeral Elasticsearch clusters. Handles cluster lifecycle, test partitioning by cluster, and supports `dotnet test`, `xunit.console.runner`, and IDE test runners (Visual Studio, Rider).
+xUnit v2 test framework integration for running integration tests against ephemeral Elasticsearch clusters. Handles cluster lifecycle, test partitioning by cluster, and runs with `dotnet test` and in IDE test runners (Visual Studio, Rider).
 
 ### [Elastic.Elasticsearch.Ephemeral](src/Elastic.Elasticsearch.Ephemeral/README.md)
 
