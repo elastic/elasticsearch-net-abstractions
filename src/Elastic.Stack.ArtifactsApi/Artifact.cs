@@ -19,6 +19,9 @@ public class Artifact
 		ProductName = product.ProductName;
 		Version = version;
 		DownloadUrl = product?.PatchDownloadUrl(downloadUrl);
+		// the checksum and the signature of a download on artifacts.elastic.co are next to it
+		ShaUrl = DownloadUrl + ".sha512";
+		AscUrl = DownloadUrl + ".asc";
 		State = state;
 		BuildHash = buildHash;
 	}
