@@ -1,7 +1,7 @@
 name: docs-pages
 
 # Publishes the documentation to GitHub Pages (https://elastic.github.io/elasticsearch-net-abstractions/) on every push to master.
-# Pull request previews are docs-build / docs-deploy. See https://github.com/elastic/docs-builder#github-pages
+# A pull request is checked by docs-build. See https://github.com/elastic/docs-builder#github-pages
 on:
   push:
     branches: [master]
