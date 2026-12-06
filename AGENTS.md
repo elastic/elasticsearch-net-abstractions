@@ -30,7 +30,7 @@ Add `-s` to run a target without the targets it depends on (`mise run test -s`).
 
 - **Every package version lives in `Directory.Packages.props`** (central package management). A project references a package without a `Version`.
 - **Warnings are errors** (`TreatWarningsAsErrors`).
-- **Target frameworks**: the libraries target `netstandard2.0`, `netstandard2.1`, `net462`, `net8.0` and `net10.0`; the test integrations `net8.0` and `net10.0`
+- **Target frameworks**: the libraries target `netstandard2.0`, `netstandard2.1`, `net462`, `net8.0`, `net10.0` and `net11.0`; the test integrations `net8.0`, `net10.0` and `net11.0`
   (ArtifactsApi has no `netstandard2.1`). Code in a library must compile on every one of them. The xUnit v2 examples run on `net10.0` and `net472`:
   xunit.runner.visualstudio 4 needs net472, and a net472 app uses the `net462` asset of the libraries.
 - **Every package ships its `README.md`** (`src/Directory.Build.props` packs it). Keep it in step with the code.

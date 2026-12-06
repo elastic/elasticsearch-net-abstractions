@@ -54,6 +54,9 @@ public class ElasticsearchNode : ObservableProcess
 		var startArguments = new StartArguments(config.FileSystem.Binary, config.CommandLineArguments)
 		{
 			SendControlCFirst = true,
+			// Stops the node when the process that started it exits, also when that process is killed or crashes. It only takes effect
+			// on .NET 11 or later, on Windows and Linux. ModifyStartArguments below can turn it off.
+			KillOnParentExit = true,
 			Environment = EnvVars(config),
 			WaitForExit = config.WaitForShutdown,
 			WaitForStreamReadersTimeout = config.WaitForShutdown
