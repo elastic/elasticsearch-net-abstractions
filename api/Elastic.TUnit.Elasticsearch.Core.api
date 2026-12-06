@@ -4,7 +4,7 @@ using struct Elastic.Elasticsearch.Ephemeral: ClusterFeatures
 using Elastic.Elasticsearch.Ephemeral.Plugins: ElasticsearchPlugins
 using Elastic.Elasticsearch.Ephemeral.Tasks: ClusterComposeTask
 using Elastic.Stack.ArtifactsApi: ElasticVersion
-using SemVer: Range
+using SemanticVersioning: Range
 using System: Attribute, AttributeUsageAttribute, Func<,,>, Func<,>, Type, Uri
 using struct System: TimeSpan
 using interface System: IAsyncDisposable, IEquatable<>

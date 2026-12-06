@@ -6,7 +6,7 @@ using Elastic.Elasticsearch.Ephemeral.Tasks: ClusterComposeTask
 using Elastic.Stack.ArtifactsApi: ElasticVersion
 using Nullean.Xunit.Partitions.v3: PartitionOptions, PartitionOptionsAttribute, PartitionTestFramework<>
 using interface Nullean.Xunit.Partitions.v3.Sdk: IPartitionFixture<>, IPartitionLifetime
-using SemVer: Range
+using SemanticVersioning: Range
 using System: AttributeUsageAttribute, Func<,,>, Func<,>, Type, Uri
 using struct System: TimeSpan
 using interface System: IAsyncDisposable

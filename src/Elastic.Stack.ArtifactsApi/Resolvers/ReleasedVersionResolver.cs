@@ -5,25 +5,23 @@
 using System.Runtime.InteropServices;
 using Elastic.Stack.ArtifactsApi.Platform;
 using Elastic.Stack.ArtifactsApi.Products;
-using SemVer;
+using SemanticVersioning;
 
 namespace Elastic.Stack.ArtifactsApi.Resolvers;
 
-public static class ReleasedVersionResolver
+/// <summary>A released version is on artifacts.elastic.co, where no manifest lists it, so its url is built from the platform.</summary>
+internal static class ReleasedVersionResolver
 {
 	//https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.1.0-linux-x86_64.tar.gz
-	private const string ArtifactsUrl = "https://artifacts.elastic.co";
-
-	public static bool TryResolve(Product product, Version version, OSPlatform os, out Artifact artifact)
+	//https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.5.7-darwin-aarch64.tar.gz
+	public static Artifact Resolve(Product product, Version version, OSPlatform os, string architecture)
 	{
-		var p = product.Moniker;
-		var downloadPath = $"{ArtifactsUrl}/downloads/{product}";
-		var archive = $"{p}-{version}-{OsMonikers.CurrentPlatformPackageSuffix()}.{product.Extension}";
-		if (!product.PlatformDependent || version <= product.PlatformSuffixAfter)
-			archive = $"{p}-{version}.{product.Extension}";
+		var extension = product.PlatformDependent ? OsMonikers.ArchiveExtension(os) : "zip";
+		var archive = product.PlatformDependent && version > product.PlatformSuffixAfter
+			? $"{product.Moniker}-{version}-{OsMonikers.PackageSuffix(os, architecture)}.{extension}"
+			: $"{product.Moniker}-{version}.{extension}";
 
-		var downloadUrl = $"{downloadPath}/{archive}";
-		artifact = new Artifact(product, version, downloadUrl, ArtifactBuildState.Released, null);
-		return true;
+		var downloadUrl = $"{ApiResolver.DownloadsUrl}/{product}/{archive}";
+		return new Artifact(product, version, downloadUrl, ArtifactBuildState.Released, null);
 	}
 }

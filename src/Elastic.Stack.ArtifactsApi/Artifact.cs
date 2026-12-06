@@ -6,7 +6,7 @@ using System;
 using System.IO;
 using Elastic.Stack.ArtifactsApi.Products;
 using Elastic.Stack.ArtifactsApi.Resolvers;
-using Version = SemVer.Version;
+using Version = SemanticVersioning.Version;
 
 namespace Elastic.Stack.ArtifactsApi;
 
@@ -23,12 +23,13 @@ public class Artifact
 		BuildHash = buildHash;
 	}
 
-	internal Artifact(Product product, Version version, SearchPackage package, string buildHash = null)
+	/// <summary>A package of a manifest. Its urls are the ones the manifest has, so they are not patched.</summary>
+	internal Artifact(Product product, Version version, SearchPackage package, ArtifactBuildState state, string buildHash)
 	{
 		ProductName = product.ProductName;
 		Version = version;
-		State = ArtifactBuildState.Snapshot;
-		DownloadUrl = product?.PatchDownloadUrl(package.DownloadUrl);
+		State = state;
+		DownloadUrl = package.DownloadUrl;
 		ShaUrl = package.ShaUrl;
 		AscUrl = package.AscUrl;
 		BuildHash = buildHash;

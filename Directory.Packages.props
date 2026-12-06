@@ -12,7 +12,7 @@
   <ItemGroup Label="Shipped dependencies">
     <PackageVersion Include="Proc" Version="0.22.1" />
     <PackageVersion Include="SharpZipLib" Version="1.4.2" />
-    <PackageVersion Include="SemanticVersioning" Version="1.3.0" />
+    <PackageVersion Include="SemanticVersioning" Version="3.0.0" />
     <PackageVersion Include="System.Text.Json" Version="10.0.0" />
     <PackageVersion Include="System.Runtime.InteropServices.RuntimeInformation" Version="4.3.0" />
     <PackageVersion Include="Nullean.Xunit.Partitions" Version="0.14.1" />

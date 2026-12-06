@@ -2,32 +2,35 @@
 // Elasticsearch B.V licenses this file to you under the Apache 2.0 License.
 // See the LICENSE file in the project root for more information
 
-using Elastic.Stack.ArtifactsApi.Platform;
+using System;
+using System.Runtime.InteropServices;
 using Elastic.Stack.ArtifactsApi.Products;
-using SemVer;
+using Version = SemanticVersioning.Version;
 
 namespace Elastic.Stack.ArtifactsApi.Resolvers;
 
-public static class StagingVersionResolver
+/// <summary>A build candidate is a staging build: its manifest is next to its packages.</summary>
+internal static class StagingVersionResolver
 {
-	private const string StagingUrlFormat = "https://staging.elastic.co/{0}-{1}";
-
-	// https://staging.elastic.co/7.2.0-957e3089/downloads/elasticsearch/elasticsearch-7.2.0-linux-x86_64.tar.gz
-	// https://staging.elastic.co/7.2.0-957e3089/downloads/elasticsearch-plugins/analysis-icu/analysis-icu-7.2.0.zip
-	public static bool TryResolve(Product product, Version version, string buildHash, out Artifact artifact)
+	// https://staging.elastic.co/9.6.0-3b4aea2b/manifest-9.6.0.json
+	// https://staging.elastic.co/latest/9.6.json
+	public static Artifact Resolve(Product product, Version version, string buildHash, OSPlatform os, string architecture)
 	{
-		artifact = null;
+		string manifestUrl;
 		if (string.IsNullOrWhiteSpace(buildHash))
-			return false;
+		{
+			// no hash was given: the version has to be the latest staging build of its minor
+			var pointer = ApiResolver.StagingPointer(version) ??
+				throw new InvalidOperationException(
+					$"{version} is not released, and is not the latest staging build of {version.Major}.{version.Minor} either. " +
+						"Give the hash of the build you want as `hash:version`"
+				);
+			buildHash = ApiResolver.BuildHash(pointer.BuildId, version);
+			manifestUrl = pointer.ManifestUrl;
+		}
+		else
+			manifestUrl = $"{ApiResolver.StagingUrl}/{version}-{buildHash}/manifest-{version}.json";
 
-		var p = product.Moniker;
-		var stagingRoot = string.Format(StagingUrlFormat, version, buildHash);
-		var archive = $"{p}-{version}-{OsMonikers.CurrentPlatformPackageSuffix()}.{product.Extension}";
-		if (!product.PlatformDependent || version <= product.PlatformSuffixAfter)
-			archive = $"{p}-{version}.{product.Extension}";
-
-		var downloadUrl = $"{stagingRoot}/downloads/{product}/{archive}";
-		artifact = new Artifact(product, version, downloadUrl, ArtifactBuildState.BuildCandidate, buildHash);
-		return true;
+		return ManifestPicker.Resolve(product, version, manifestUrl, buildHash, ArtifactBuildState.BuildCandidate, os, architecture);
 	}
 }

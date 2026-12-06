@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Elastic.Elasticsearch.Xunit.Sdk;
 using Elastic.Stack.ArtifactsApi;
-using SemVer;
+using SemanticVersioning;
 using Xunit;
 using Xunit.Abstractions;
 using Xunit.Sdk;
@@ -69,7 +69,9 @@ public class IntegrationTestDiscoverer : ElasticTestCaseDiscoverer
 		var skipVersionAttribute = GetAttributes<SkipVersionAttribute>(testMethod).FirstOrDefault();
 		if (skipVersionAttribute != null)
 		{
-			var skipVersionRanges = skipVersionAttribute.GetNamedArgument<IList<SemVer.Range>>(nameof(SkipVersionAttribute.Ranges)) ?? new List<SemVer.Range>();
+			var skipVersionRanges = skipVersionAttribute.GetNamedArgument<IList<SemanticVersioning.Range>>(
+				nameof(SkipVersionAttribute.Ranges)
+			) ?? new List<SemanticVersioning.Range>();
 			if (elasticsearchVersion == null && skipVersionRanges.Count > 0)
 			{
 				skipReason = $"{nameof(SkipVersionAttribute)} has ranges defined for this test but " +

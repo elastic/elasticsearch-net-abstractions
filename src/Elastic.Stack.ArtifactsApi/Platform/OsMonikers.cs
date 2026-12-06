@@ -48,28 +48,29 @@ internal static class OsMonikers
 		throw new Exception($"{RuntimeInformation.OSDescription} is currently not supported please open an issue @elastic/elasticsearch-net-abstractions");
 	}
 
-	public static string CurrentPlatformPackageSuffix()
+	/// <summary>The architecture of the packages Elasticsearch ships: `x86_64` or `aarch64`</summary>
+	public static string From(Architecture architecture)
 	{
-		var intelX86Suffix = "x86_64";
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-			return $"{Windows}-{intelX86Suffix}";
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-			return $"{OSX}-{intelX86Suffix}";
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-			return $"{Linux}-{intelX86Suffix}";
-
-		throw new Exception($"{RuntimeInformation.OSDescription} is currently not supported please open an issue @elastic/elasticsearch-net-abstractions");
+		switch (architecture)
+		{
+			case Architecture.X64:
+				return "x86_64";
+			case Architecture.Arm64:
+				return "aarch64";
+			default:
+				throw new Exception(
+					$"{architecture} is not an architecture Elastic ships packages for, please open an issue @elastic/elasticsearch-net-abstractions"
+				);
+		}
 	}
 
-	internal static string CurrentPlatformSearchFilter()
-	{
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-			return "zip";
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-			return "tar";
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-			return "tar";
+	public static string CurrentArchitecture() => From(RuntimeInformation.OSArchitecture);
 
-		throw new Exception($"{RuntimeInformation.OSDescription} is currently not supported please open an issue @elastic/elasticsearch-net-abstractions");
-	}
+	/// <summary>The suffix of a platform specific package: `linux-x86_64`, `darwin-aarch64`, `windows-x86_64`</summary>
+	public static string PackageSuffix(OSPlatform platform, string architecture) => $"{From(platform)}-{architecture}";
+
+	public static string CurrentPlatformPackageSuffix() => PackageSuffix(CurrentPlatform(), CurrentArchitecture());
+
+	/// <summary>The extension of the archive of a platform: `zip` on Windows, `tar.gz` elsewhere</summary>
+	public static string ArchiveExtension(OSPlatform platform) => platform == OSPlatform.Windows ? "zip" : "tar.gz";
 }

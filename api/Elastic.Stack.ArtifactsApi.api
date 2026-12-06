@@ -1,9 +1,8 @@
 assembly Elastic.Stack.ArtifactsApi
-using SemVer: Range, Version
-using System: Func<,>, Lazy<>
+using SemanticVersioning: Range, Version
+using System: Func<,>, Lazy<>, ObsoleteAttribute
 using interface System: IComparable<>
 using System.Collections.Generic: IReadOnlyCollection<>
-using struct System.Runtime.InteropServices: OSPlatform
 
 namespace Elastic.Stack.ArtifactsApi
   class Artifact
@@ -101,21 +100,6 @@ namespace Elastic.Stack.ArtifactsApi.Products
     override string ToString()
 
 namespace Elastic.Stack.ArtifactsApi.Resolvers
-  static class ApiResolver
-    static string FetchJson(string path)
-    static string GetBuildHash(string url)
-    static bool IsReleasedVersion(string version)
-    static string LatestBuildHash(string version)
-
-  static class ReleasedVersionResolver
-    static bool TryResolve(Product product, Version version, OSPlatform os, out Artifact artifact)
-
   static class SnapshotApiResolver
+    [Obsolete("Resolve a version with ElasticVersion.From instead. This lists the versions of the branches that are built, not every version.")]
     static readonly Lazy<IReadOnlyCollection<Version>> AvailableVersions
-    static Version LatestReleaseOrSnapshot { get; }
-    static Version LatestReleaseOrSnapshotForMajor(int major)
-    static Version LatestSnapshotForMajor(int major)
-    static bool TryResolve(Product product, Version version, OSPlatform os, string filters, out Artifact artifact)
-
-  static class StagingVersionResolver
-    static bool TryResolve(Product product, Version version, string buildHash, out Artifact artifact)
