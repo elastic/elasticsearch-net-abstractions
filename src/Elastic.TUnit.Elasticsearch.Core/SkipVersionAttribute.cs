@@ -18,12 +18,12 @@ public class SkipVersionAttribute : Attribute
 	{
 		Reason = reason;
 		Ranges = string.IsNullOrEmpty(skipVersionRangesSeparatedByComma)
-			? new List<SemVer.Range>()
+			? new List<SemanticVersioning.Range>()
 			: skipVersionRangesSeparatedByComma
 				.Split(',')
 				.Select(r => r.Trim())
 				.Where(r => !string.IsNullOrWhiteSpace(r))
-				.Select(r => new SemVer.Range(r))
+				.Select(r => new SemanticVersioning.Range(r))
 				.ToList();
 	}
 
@@ -35,5 +35,5 @@ public class SkipVersionAttribute : Attribute
 	/// <summary>
 	///     The version ranges for which the test should be skipped.
 	/// </summary>
-	public IList<SemVer.Range> Ranges { get; }
+	public IList<SemanticVersioning.Range> Ranges { get; }
 }

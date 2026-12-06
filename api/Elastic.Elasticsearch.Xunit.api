@@ -7,7 +7,7 @@ using Elastic.Elasticsearch.Managed: ICluster<>
 using Elastic.Stack.ArtifactsApi: ElasticVersion
 using Nullean.Xunit.Partitions: PartitionOptions, PartitionOptionsAttribute, PartitionTestFramework<,,>
 using interface Nullean.Xunit.Partitions.Sdk: ITestAssemblyRunnerFactory, ITestFrameworkDiscovererFactory
-using SemVer: Range
+using SemanticVersioning: Range
 using System: Attribute, AttributeUsageAttribute, Func<,>, ObsoleteAttribute, Type
 using struct System: TimeSpan
 using System.Collections.Generic: IEnumerable<>, IList<>

@@ -7,21 +7,28 @@ using System.Collections.Concurrent;
 using Elastic.Stack.ArtifactsApi.Platform;
 using Elastic.Stack.ArtifactsApi.Products;
 using Elastic.Stack.ArtifactsApi.Resolvers;
-using Version = SemVer.Version;
+using Version = SemanticVersioning.Version;
 
 namespace Elastic.Stack.ArtifactsApi;
 
 public class ElasticVersion : Version, IComparable<string>
 {
 	private readonly ConcurrentDictionary<string, Artifact> _resolved = new();
+	private readonly Lazy<ArtifactBuildState> _state;
 
 	protected ElasticVersion(string version, ArtifactBuildState state, string buildHash = null) : base(version)
 	{
-		ArtifactBuildState = state;
+		_state = new Lazy<ArtifactBuildState>(() => state);
 		BuildHash = buildHash;
 	}
 
-	public ArtifactBuildState ArtifactBuildState { get; }
+	/// <summary>
+	///     The state of a version that nobody gave the state of. It is found out when it is asked for, so converting a string to a version, or comparing
+	///     one, does not send a request.
+	/// </summary>
+	private ElasticVersion(string version, Func<ArtifactBuildState> state) : base(version) => _state = new Lazy<ArtifactBuildState>(state);
+
+	public ArtifactBuildState ArtifactBuildState => _state.Value;
 	private string BuildHash { get; }
 
 	public int CompareTo(string other)
@@ -30,21 +37,28 @@ public class ElasticVersion : Version, IComparable<string>
 		return CompareTo(v);
 	}
 
+	/// <summary>
+	///     The artifact of a product for the platform and architecture this runs on. Throws when the version has none: a snapshot is the latest build of a
+	///     branch, so only the latest patch of one exists, and a version that is neither released nor a staging build is nowhere.
+	/// </summary>
 	public Artifact Artifact(Product product)
 	{
 		var cacheKey = product.ToString();
 		if (_resolved.TryGetValue(cacheKey, out var artifact) && artifact != null)
 			return artifact;
+
+		var platform = OsMonikers.CurrentPlatform();
+		var architecture = OsMonikers.CurrentArchitecture();
 		switch (ArtifactBuildState)
 		{
 			case ArtifactBuildState.Released:
-				ReleasedVersionResolver.TryResolve(product, this, OsMonikers.CurrentPlatform(), out artifact);
+				artifact = ReleasedVersionResolver.Resolve(product, this, platform, architecture);
 				break;
 			case ArtifactBuildState.Snapshot:
-				SnapshotApiResolver.TryResolve(product, this, OsMonikers.CurrentPlatform(), null, out artifact);
+				artifact = SnapshotApiResolver.Resolve(product, this, platform, architecture);
 				break;
 			case ArtifactBuildState.BuildCandidate:
-				StagingVersionResolver.TryResolve(product, this, BuildHash, out artifact);
+				artifact = StagingVersionResolver.Resolve(product, this, BuildHash, platform, architecture);
 				break;
 			default:
 				throw new ArgumentOutOfRangeException(nameof(ArtifactBuildState), $"{ArtifactBuildState} not expected here");
@@ -57,49 +71,35 @@ public class ElasticVersion : Version, IComparable<string>
 
 
 	/// <summary>
-	///     Resolves an Elasticsearch version using either (version | version-snapshot | 'latest' | 'latest-MAJORVERSION')
+	///     Resolves an Elasticsearch version using either (version | version-snapshot | 'latest' | 'latest-MAJORVERSION' | 'hash:version')
 	/// </summary>
 	public static ElasticVersion From(string managedVersionString)
 	{
-		ArtifactBuildState GetReleaseState(string s) =>
-			s.EndsWith("-SNAPSHOT")
-				? ArtifactBuildState.Snapshot
-				: ApiResolver.IsReleasedVersion(s)
-					? ArtifactBuildState.Released
-					// When the version is not yet released but contains the alpha label, we treat it in the same way as snapshots so it is resolved correctly
-					: s.IndexOf("-alpha", StringComparison.OrdinalIgnoreCase) >= 0 ? ArtifactBuildState.Snapshot : ArtifactBuildState.BuildCandidate;
-
 		if (string.IsNullOrWhiteSpace(managedVersionString))
 			return null;
-
-		var version = managedVersionString;
-		var state = GetReleaseState(version);
-		var buildHash = string.Empty;
 
 		switch (managedVersionString)
 		{
 			case { } when managedVersionString.StartsWith("latest-", StringComparison.OrdinalIgnoreCase):
-				var major = int.Parse(managedVersionString.Replace("latest-", ""));
-				version = SnapshotApiResolver.LatestReleaseOrSnapshotForMajor(major).ToString();
-				state = GetReleaseState(version);
-				if (state == ArtifactBuildState.BuildCandidate)
-					buildHash = ApiResolver.LatestBuildHash(version);
-				break;
-			case { } _ when managedVersionString.EndsWith("-snapshot", StringComparison.OrdinalIgnoreCase):
-				state = ArtifactBuildState.Snapshot;
-				break;
-			case { } _ when TryParseBuildCandidate(managedVersionString, out var v, out buildHash):
-				state = ArtifactBuildState.BuildCandidate;
-				version = v;
-				break;
+				return From(ApiResolver.Latest(int.Parse(managedVersionString.Substring("latest-".Length))));
+			case { } when managedVersionString.EndsWith("-snapshot", StringComparison.OrdinalIgnoreCase):
+				return new ElasticVersion(managedVersionString, ArtifactBuildState.Snapshot);
+			case { } when TryParseBuildCandidate(managedVersionString, out var version, out var buildHash):
+				return new ElasticVersion(version, ArtifactBuildState.BuildCandidate, buildHash);
 			case "latest":
-				version = SnapshotApiResolver.LatestReleaseOrSnapshot.ToString();
-				state = GetReleaseState(version);
-				break;
+				return From(ApiResolver.Latest(null));
+			default:
+				return new ElasticVersion(managedVersionString, () => StateOf(managedVersionString));
 		}
-
-		return new ElasticVersion(version, state, buildHash);
 	}
+
+	private static ElasticVersion From(ResolvedVersion resolved) => new(resolved.Version, resolved.State, resolved.BuildHash);
+
+	private static ArtifactBuildState StateOf(string version) =>
+		ApiResolver.IsReleasedVersion(version)
+			? ArtifactBuildState.Released
+			// When the version is not yet released but contains the alpha label, we treat it in the same way as snapshots so it is resolved correctly
+			: version.IndexOf("-alpha", StringComparison.OrdinalIgnoreCase) >= 0 ? ArtifactBuildState.Snapshot : ArtifactBuildState.BuildCandidate;
 
 	internal static bool TryParseBuildCandidate(string passedVersion, out string version, out string gitHash)
 	{
@@ -115,11 +115,11 @@ public class ElasticVersion : Version, IComparable<string>
 
 	public bool InRange(string range)
 	{
-		var versionRange = new SemVer.Range(range);
+		var versionRange = new SemanticVersioning.Range(range);
 		return InRange(versionRange);
 	}
 
-	public bool InRange(SemVer.Range versionRange)
+	public bool InRange(SemanticVersioning.Range versionRange)
 	{
 		var satisfied = versionRange.IsSatisfied(this);
 		if (satisfied)

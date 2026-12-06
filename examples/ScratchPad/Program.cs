@@ -105,8 +105,6 @@ public static class Program
 			Product.Kibana,
 			Product.ElasticsearchPlugin(ElasticsearchPlugin.AnalysisIcu)
 		};
-		var x = SnapshotApiResolver.AvailableVersions.Value;
-
 		foreach (var v in versions)
 			foreach (var p in products)
 			{
