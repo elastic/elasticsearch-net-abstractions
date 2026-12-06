@@ -1,6 +1,6 @@
 # Elastic.Managed.Ephemeral
 
-Bootstrap (download, install, configure) and run Elasticsearch `2.x`, `5.x` and `6.x` clusters with ease.
+Bootstrap (download, install, configure) and run Elasticsearch clusters, such as `8.x` and `9.x`, with ease.
 Started nodes are run in a new ephemeral location each time they are started and will clean up after they 
 are disposed.
 
@@ -9,8 +9,8 @@ are disposed.
 
 A `ClusterBase` implementation from `Elastic.Managed` that can:
 
-* download elasticsearch `2.x`, `5.x` and `6.x` versions (stable releases, snapshots, build candidates)
-* download elasticsearch `2.x`, `5.x` and `6.x` plugins (stable releases, snapshots, build candidates)
+* download elasticsearch versions (stable releases, snapshots, build candidates)
+* download elasticsearch plugins (stable releases, snapshots, build candidates)
 * install elasticsearch and desired plugins in an ephemeral location. The source downloaded zips are cached 
 on disk (LocalAppData). 
 * Ships with builtin knowledge on how to enable XPack, SSL, Security on the running cluster.
