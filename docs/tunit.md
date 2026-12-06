@@ -21,7 +21,7 @@ This is the recommended package for most users — it builds on
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TUnit" Version="1.15.0" />
+    <PackageReference Include="TUnit" Version="1.90.6" />
     <PackageReference Include="Elastic.TUnit.Elasticsearch" Version="<latest>" />
   </ItemGroup>
 </Project>

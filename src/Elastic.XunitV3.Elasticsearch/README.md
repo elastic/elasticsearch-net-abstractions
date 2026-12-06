@@ -23,7 +23,7 @@ xUnit V3 test projects are executables:
     <NoWarn>$(NoWarn);xUnit1041;xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="Elastic.XunitV3.Elasticsearch" Version="*" />
   </ItemGroup>
 </Project>
