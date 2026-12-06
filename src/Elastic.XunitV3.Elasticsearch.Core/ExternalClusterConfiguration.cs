@@ -17,8 +17,7 @@ namespace Elastic.XunitV3.Elasticsearch.Core;
 /// </summary>
 public class ExternalClusterConfiguration
 {
-	public ExternalClusterConfiguration(Uri uri, string apiKey = null) =>
-		(Uri, ApiKey) = (uri ?? throw new ArgumentNullException(nameof(uri)), apiKey);
+	public ExternalClusterConfiguration(Uri uri, string apiKey = null) => (Uri, ApiKey) = (uri ?? throw new ArgumentNullException(nameof(uri)), apiKey);
 
 	/// <summary> The base URI of the external Elasticsearch cluster. </summary>
 	public Uri Uri { get; }
@@ -38,7 +37,10 @@ public class ExternalClusterConfiguration
 		{
 			ServerCertificateCustomValidationCallback = (_, _, _, _) => true
 		};
-		using var http = new HttpClient(handler) { Timeout = timeout.Value };
+		using var http = new HttpClient(handler)
+		{
+			Timeout = timeout.Value
+		};
 
 		if (!string.IsNullOrEmpty(ApiKey))
 			http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("ApiKey", ApiKey);
@@ -50,8 +52,7 @@ public class ExternalClusterConfiguration
 		}
 		catch (Exception ex)
 		{
-			throw new InvalidOperationException(
-				$"External Elasticsearch cluster at {Uri} is not reachable: {ex.Message}", ex);
+			throw new InvalidOperationException($"External Elasticsearch cluster at {Uri} is not reachable: {ex.Message}", ex);
 		}
 	}
 }

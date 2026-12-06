@@ -17,10 +17,7 @@ namespace Elastic.XunitV3.ExampleComplex;
 /// </summary>
 public class MyRunOptions : ElasticXunitRunOptions
 {
-	public MyRunOptions()
-	{
-		Version = TestVersion;
-	}
+	public MyRunOptions() => Version = TestVersion;
 
 	public static ElasticVersion TestVersion { get; } = "latest-9";
 }

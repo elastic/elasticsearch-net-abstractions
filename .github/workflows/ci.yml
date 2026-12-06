@@ -47,6 +47,10 @@ jobs:
     - run: mise run build -s
       name: Build
 
+    - run: mise run format-check
+      name: Check the formatting
+      if: github.event_name == 'pull_request'
+
     - run: mise run test -s
       name: Test
 

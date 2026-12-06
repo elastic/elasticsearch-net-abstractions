@@ -34,9 +34,7 @@ namespace Elastic.XunitV3.Elasticsearch.Core;
 ///         </list>
 ///     </para>
 /// </summary>
-public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TConfiguration>,
-	IPartitionLifetime
-	where TConfiguration : ElasticsearchConfiguration
+public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TConfiguration>, IPartitionLifetime where TConfiguration : ElasticsearchConfiguration
 {
 	/// <summary>
 	///     A registry of cluster type to its resolved Elasticsearch version,
@@ -48,8 +46,7 @@ public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TC
 	private ExternalClusterConfiguration _externalCluster;
 
 	protected ElasticsearchCluster(TConfiguration configuration) : base(configuration)
-	{
-	}
+	{ }
 
 	/// <summary>
 	///     Whether this cluster is backed by an external (remote) Elasticsearch instance
@@ -74,7 +71,11 @@ public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TC
 	///     returns the external URI; otherwise delegates to the ephemeral cluster's nodes.
 	/// </summary>
 	public override ICollection<Uri> NodesUris(string hostName = null) =>
-		_externalCluster != null ? [_externalCluster.Uri] : base.NodesUris(hostName);
+		_externalCluster != null
+			? [
+				_externalCluster.Uri
+			]
+			: base.NodesUris(hostName);
 
 	/// <inheritdoc />
 	int? IPartitionLifetime.MaxConcurrency => ClusterConfiguration.MaxConcurrency;
@@ -139,13 +140,9 @@ public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TC
 		var mode = ClusterConfiguration.ResolveDiagnosticsMode();
 		return mode switch
 		{
-			BootstrapDiagnosticsMode.Full =>
-				new AnsiConsoleLineWriter(Nodes.Select(n => n.NodeConfiguration.DesiredNodeName).ToList()),
+			BootstrapDiagnosticsMode.Full => new AnsiConsoleLineWriter(Nodes.Select(n => n.NodeConfiguration.DesiredNodeName).ToList()),
 			BootstrapDiagnosticsMode.Progress =>
-				new BootstrapProgressWriter(
-					GetType().Name,
-					FileSystem.ElasticsearchHome,
-					ClusterConfiguration.ProgressInterval),
+				new BootstrapProgressWriter(GetType().Name, FileSystem.ElasticsearchHome, ClusterConfiguration.ProgressInterval),
 			_ => null
 		};
 	}
@@ -161,8 +158,7 @@ public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TC
 			return null;
 
 		if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
-			throw new InvalidOperationException(
-				$"TEST_ELASTICSEARCH_URL is set but is not a valid URI: {url}");
+			throw new InvalidOperationException($"TEST_ELASTICSEARCH_URL is set but is not a valid URI: {url}");
 
 		var apiKey = Environment.GetEnvironmentVariable("TEST_ELASTICSEARCH_API_KEY");
 		return new ExternalClusterConfiguration(uri, string.IsNullOrWhiteSpace(apiKey) ? null : apiKey);
@@ -174,7 +170,10 @@ public abstract class ElasticsearchCluster<TConfiguration> : EphemeralCluster<TC
 		var auth = string.IsNullOrEmpty(external.ApiKey) ? "no auth" : "API key";
 		var message = $"[{name}] using external cluster at {external.Uri} ({auth}) — skipping ephemeral startup";
 
-		using var stdout = new System.IO.StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
+		using var stdout = new System.IO.StreamWriter(Console.OpenStandardOutput())
+		{
+			AutoFlush = true
+		};
 		stdout.WriteLine(message);
 	}
 

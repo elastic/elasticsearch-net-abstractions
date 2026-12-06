@@ -28,6 +28,5 @@ public abstract class SkipTestAttribute : BeforeAfterTestAttribute
 	public abstract string Reason { get; }
 
 	/// <inheritdoc />
-	public override void Before(MethodInfo methodUnderTest, IXunitTest test) =>
-		Assert.SkipUnless(!Skip, Reason);
+	public override void Before(MethodInfo methodUnderTest, IXunitTest test) => Assert.SkipUnless(!Skip, Reason);
 }

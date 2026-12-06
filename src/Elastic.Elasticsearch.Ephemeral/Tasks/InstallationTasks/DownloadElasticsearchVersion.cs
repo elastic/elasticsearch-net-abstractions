@@ -6,31 +6,28 @@ using System.IO;
 using Elastic.Elasticsearch.Managed.ConsoleWriters;
 using Elastic.Stack.ArtifactsApi.Products;
 
-namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks;
+
+public class DownloadElasticsearchVersion : ClusterComposeTask
 {
-	public class DownloadElasticsearchVersion : ClusterComposeTask
+	public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
 	{
-		public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+		if (cluster.CachingAndCachedHomeExists())
+			return;
+
+		var fs = cluster.FileSystem;
+		var v = cluster.ClusterConfiguration.Version;
+		var a = cluster.ClusterConfiguration.Artifact;
+		var from = v.Artifact(Product.Elasticsearch).DownloadUrl;
+		var to = Path.Combine(fs.LocalFolder, a.Archive);
+		if (File.Exists(to))
 		{
-			if (cluster.CachingAndCachedHomeExists()) return;
-
-			var fs = cluster.FileSystem;
-			var v = cluster.ClusterConfiguration.Version;
-			var a = cluster.ClusterConfiguration.Artifact;
-			var from = v.Artifact(Product.Elasticsearch).DownloadUrl;
-			var to = Path.Combine(fs.LocalFolder, a.Archive);
-			if (File.Exists(to))
-			{
-				cluster.Writer?.WriteDiagnostic(
-					$"{{{nameof(DownloadElasticsearchVersion)}}} {v} was already downloaded");
-				return;
-			}
-
-			cluster.Writer?.WriteDiagnostic(
-				$"{{{nameof(DownloadElasticsearchVersion)}}} downloading Elasticsearch [{v}] from {{{from}}} {{{to}}}");
-			DownloadFile(from, to);
-			cluster.Writer?.WriteDiagnostic(
-				$"{{{nameof(DownloadElasticsearchVersion)}}} downloaded Elasticsearch [{v}] from {{{from}}} {{{to}}}");
+			cluster.Writer?.WriteDiagnostic($"{{{nameof(DownloadElasticsearchVersion)}}} {v} was already downloaded");
+			return;
 		}
+
+		cluster.Writer?.WriteDiagnostic($"{{{nameof(DownloadElasticsearchVersion)}}} downloading Elasticsearch [{v}] from {{{from}}} {{{to}}}");
+		DownloadFile(from, to);
+		cluster.Writer?.WriteDiagnostic($"{{{nameof(DownloadElasticsearchVersion)}}} downloaded Elasticsearch [{v}] from {{{from}}} {{{to}}}");
 	}
 }

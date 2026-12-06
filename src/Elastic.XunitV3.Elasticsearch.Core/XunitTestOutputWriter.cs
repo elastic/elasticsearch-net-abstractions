@@ -24,14 +24,11 @@ internal sealed class XunitTestOutputWriter : TextWriter
 
 	public override Encoding Encoding => Encoding.UTF8;
 
-	public override void Write(string value) =>
-		TestContext.Current?.TestOutputHelper?.WriteLine(value ?? "");
+	public override void Write(string value) => TestContext.Current?.TestOutputHelper?.WriteLine(value ?? "");
 
-	public override void WriteLine(string value) =>
-		TestContext.Current?.TestOutputHelper?.WriteLine(value ?? "");
+	public override void WriteLine(string value) => TestContext.Current?.TestOutputHelper?.WriteLine(value ?? "");
 
-	public override void WriteLine() =>
-		TestContext.Current?.TestOutputHelper?.WriteLine("");
+	public override void WriteLine() => TestContext.Current?.TestOutputHelper?.WriteLine("");
 
 	public override Task WriteAsync(string value)
 	{

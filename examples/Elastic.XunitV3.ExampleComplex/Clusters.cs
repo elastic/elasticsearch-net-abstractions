@@ -21,8 +21,7 @@ public abstract class MyClusterBase : ElasticsearchCluster
 	{
 		ShowElasticsearchOutputAfterStarted = false,
 	})
-	{
-	}
+	{ }
 }
 
 public class TestCluster : MyClusterBase
@@ -40,21 +39,19 @@ public class TestCluster : MyClusterBase
 public class TestGenericCluster : ElasticsearchCluster<ElasticsearchConfiguration>
 {
 	public TestGenericCluster() : base(new ElasticsearchConfiguration("latest-9"))
-	{
-	}
+	{ }
 
-	public ElasticsearchClient Client => this.GetOrAddClient((c, output) =>
-	{
-		var pool = new StaticNodePool(c.NodesUris());
-		var settings = new ElasticsearchClientSettings(pool)
-			.EnableDebugMode()
-			.OnRequestCompleted(call => output.WriteLine(call.DebugInformation));
+	public ElasticsearchClient Client =>
+		this.GetOrAddClient((c, output) =>
+		{
+			var pool = new StaticNodePool(c.NodesUris());
+			var settings = new ElasticsearchClientSettings(pool).EnableDebugMode().OnRequestCompleted(call => output.WriteLine(call.DebugInformation));
 
-		if (ExternalApiKey != null)
-			settings = settings.Authentication(new ApiKey(ExternalApiKey));
+			if (ExternalApiKey != null)
+				settings = settings.Authentication(new ApiKey(ExternalApiKey));
 
-		return new ElasticsearchClient(settings);
-	});
+			return new ElasticsearchClient(settings);
+		});
 
 	protected override void SeedCluster()
 	{
@@ -71,8 +68,7 @@ public class TestGenericCluster : ElasticsearchCluster<ElasticsearchConfiguratio
 public class ProgrammaticExternalCluster : ElasticsearchCluster
 {
 	public ProgrammaticExternalCluster() : base(new ElasticsearchConfiguration("latest-9"))
-	{
-	}
+	{ }
 
 	protected override ExternalClusterConfiguration TryUseExternalCluster()
 	{
@@ -80,9 +76,6 @@ public class ProgrammaticExternalCluster : ElasticsearchCluster
 		if (string.IsNullOrEmpty(url))
 			return null;
 
-		return new ExternalClusterConfiguration(
-			new Uri(url),
-			Environment.GetEnvironmentVariable("MY_DEV_CLUSTER_KEY")
-		);
+		return new ExternalClusterConfiguration(new Uri(url), Environment.GetEnvironmentVariable("MY_DEV_CLUSTER_KEY"));
 	}
 }

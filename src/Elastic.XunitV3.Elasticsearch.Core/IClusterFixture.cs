@@ -17,5 +17,4 @@ namespace Elastic.XunitV3.Elasticsearch.Core;
 ///     </para>
 /// </summary>
 // ReSharper disable once UnusedTypeParameter
-public interface IClusterFixture<TCluster> : IPartitionFixture<TCluster>
-	where TCluster : IPartitionLifetime;
+public interface IClusterFixture<TCluster> : IPartitionFixture<TCluster> where TCluster : IPartitionLifetime;

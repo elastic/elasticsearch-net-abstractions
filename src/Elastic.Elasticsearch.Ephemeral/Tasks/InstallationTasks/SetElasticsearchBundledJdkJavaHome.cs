@@ -6,24 +6,21 @@ using System;
 using System.IO;
 using Elastic.Elasticsearch.Managed.ConsoleWriters;
 
-namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks;
+
+public class SetElasticsearchBundledJdkJavaHome : ClusterComposeTask
 {
-	public class SetElasticsearchBundledJdkJavaHome : ClusterComposeTask
+	public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
 	{
-		public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
+		var fs = cluster.FileSystem;
+		var jdkFolder = Path.Combine(fs.ElasticsearchHome, "jdk");
+		if (Directory.Exists(jdkFolder))
 		{
-			var fs = cluster.FileSystem;
-			var jdkFolder = Path.Combine(fs.ElasticsearchHome, "jdk");
-			if (Directory.Exists(jdkFolder))
-			{
-				var envVarName = cluster.ClusterConfiguration.JavaHomeEnvironmentVariable;
-				cluster.Writer?.WriteDiagnostic(
-					$"{{{nameof(SetElasticsearchBundledJdkJavaHome)}}} [{envVarName}] is set to bundled jdk: {{{jdkFolder}}} ");
-				Environment.SetEnvironmentVariable(envVarName, jdkFolder);
-			}
-			else
-				cluster.Writer?.WriteDiagnostic(
-					$"{{{nameof(SetElasticsearchBundledJdkJavaHome)}}} [No bundled jdk found] looked in: {{{jdkFolder}}} ");
+			var envVarName = cluster.ClusterConfiguration.JavaHomeEnvironmentVariable;
+			cluster.Writer?.WriteDiagnostic($"{{{nameof(SetElasticsearchBundledJdkJavaHome)}}} [{envVarName}] is set to bundled jdk: {{{jdkFolder}}} ");
+			Environment.SetEnvironmentVariable(envVarName, jdkFolder);
 		}
+		else
+			cluster.Writer?.WriteDiagnostic($"{{{nameof(SetElasticsearchBundledJdkJavaHome)}}} [No bundled jdk found] looked in: {{{jdkFolder}}} ");
 	}
 }

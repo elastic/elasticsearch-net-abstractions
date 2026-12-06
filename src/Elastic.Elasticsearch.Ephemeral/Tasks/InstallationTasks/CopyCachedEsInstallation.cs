@@ -5,23 +5,23 @@
 using System.IO;
 using Elastic.Elasticsearch.Managed.ConsoleWriters;
 
-namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks
+namespace Elastic.Elasticsearch.Ephemeral.Tasks.InstallationTasks;
+
+public class CopyCachedEsInstallation : ClusterComposeTask
 {
-	public class CopyCachedEsInstallation : ClusterComposeTask
+	public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
 	{
-		public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
-		{
-			if (!cluster.ClusterConfiguration.CacheEsHomeInstallation) return;
+		if (!cluster.ClusterConfiguration.CacheEsHomeInstallation)
+			return;
 
-			var fs = cluster.FileSystem;
-			var cachedEsHomeFolder = Path.Combine(fs.LocalFolder, cluster.GetCacheFolderName());
-			if (!Directory.Exists(cachedEsHomeFolder)) return;
+		var fs = cluster.FileSystem;
+		var cachedEsHomeFolder = Path.Combine(fs.LocalFolder, cluster.GetCacheFolderName());
+		if (!Directory.Exists(cachedEsHomeFolder))
+			return;
 
-			var source = cachedEsHomeFolder;
-			var target = fs.ElasticsearchHome;
-			cluster.Writer?.WriteDiagnostic(
-				$"{{{nameof(CopyCachedEsInstallation)}}} using cached ES_HOME {{{source}}} and copying it to [{target}]");
-			CopyFolder(source, target);
-		}
+		var source = cachedEsHomeFolder;
+		var target = fs.ElasticsearchHome;
+		cluster.Writer?.WriteDiagnostic($"{{{nameof(CopyCachedEsInstallation)}}} using cached ES_HOME {{{source}}} and copying it to [{target}]");
+		CopyFolder(source, target);
 	}
 }

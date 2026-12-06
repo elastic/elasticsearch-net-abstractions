@@ -27,9 +27,8 @@ public class ElasticsearchConfiguration : EphemeralClusterConfiguration
 		ElasticVersion version,
 		ClusterFeatures features = ClusterFeatures.None,
 		ElasticsearchPlugins plugins = null,
-		int numberOfNodes = 1)
-		: base(version, features, plugins, numberOfNodes) =>
-		AdditionalAfterStartedTasks.Add(new PrintAfterStartedTask());
+		int numberOfNodes = 1
+	) : base(version, features, plugins, numberOfNodes) => AdditionalAfterStartedTasks.Add(new PrintAfterStartedTask());
 
 	/// <inheritdoc />
 	protected override string NodePrefix => "xunit3";
@@ -82,10 +81,9 @@ public class ElasticsearchConfiguration : EphemeralClusterConfiguration
 	}
 
 	private static bool IsCi() =>
-		!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
-		|| !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TF_BUILD"))
-		|| !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"))
-		|| !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("JENKINS_URL"))
-		|| !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEAMCITY_VERSION"))
-		|| !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BUILDKITE"));
+		!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TF_BUILD")) ||
+			!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) ||
+			!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("JENKINS_URL")) ||
+			!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEAMCITY_VERSION")) ||
+			!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BUILDKITE"));
 }

@@ -31,6 +31,25 @@ run = "dotnet tool restore || dotnet tool restore"
 description = "Regenerate .runna/ from the targets of the build project"
 run = "dotnet run --project build/scripts -- __wrappers sync --quiet --run 'dotnet run --project build/scripts --'"
 
+# curb takes one path: given several, it only looks at the first. One command per folder.
+[tasks.format]
+description = "Format the C# code with curb, as the .editorconfig says"
+depends = ["setup"]
+run = [
+  "dotnet curb format ./src",
+  "dotnet curb format ./examples",
+  "dotnet curb format ./build",
+]
+
+[tasks.format-check]
+description = "Fail when curb would change a file"
+depends = ["setup"]
+run = [
+  "dotnet curb check ./src",
+  "dotnet curb check ./examples",
+  "dotnet curb check ./build",
+]
+
 [tasks.pack]
 description = "Pack the NuGet packages and validate them"
 depends = ["setup"]
@@ -40,10 +59,13 @@ run = [
 ]
 
 [tasks.ci]
-description = "What CI runs on a push: build, tests, packages"
+description = "What CI runs on a push: formatting check, build, tests, packages"
 depends = ["setup"]
 run = [
   "dotnet run --project build/scripts -- __wrappers check",
+  "dotnet curb check ./src",
+  "dotnet curb check ./examples",
+  "dotnet curb check ./build",
   "dotnet run --project build/scripts -- build -s",
   "dotnet run --project build/scripts -- test -s",
   "dotnet run --project build/scripts -- generate-packages -s",

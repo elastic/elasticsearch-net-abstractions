@@ -9,8 +9,7 @@ namespace Elastic.TUnit.Elasticsearch.Core;
 ///     Exposes the cluster via a protected property.
 ///     Not required - users can use primary constructor injection directly.
 /// </summary>
-public abstract class ElasticsearchTestBase<TCluster>(TCluster cluster)
-	where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
+public abstract class ElasticsearchTestBase<TCluster>(TCluster cluster) where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>
 {
 	protected TCluster Cluster { get; } = cluster;
 }

@@ -6,18 +6,17 @@ using Elastic.Elasticsearch.Ephemeral;
 using Elastic.Elasticsearch.Ephemeral.Tasks;
 using Elastic.Elasticsearch.Managed.ConsoleWriters;
 
-namespace Elastic.Elasticsearch.Xunit
+namespace Elastic.Elasticsearch.Xunit;
+
+/// <summary>
+///     A task that writes a diagnostic message to indicate that tests will now run
+/// </summary>
+public class PrintXunitAfterStartedTask : ClusterComposeTask
 {
-	/// <summary>
-	///     A task that writes a diagnostic message to indicate that tests will now run
-	/// </summary>
-	public class PrintXunitAfterStartedTask : ClusterComposeTask
+	/// <inheritdoc />
+	public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
 	{
-		/// <inheritdoc />
-		public override void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster)
-		{
-			var name = cluster.GetType().Name;
-			cluster.Writer.WriteDiagnostic($"All good! kicking off [{name}] tests now");
-		}
+		var name = cluster.GetType().Name;
+		cluster.Writer.WriteDiagnostic($"All good! kicking off [{name}] tests now");
 	}
 }

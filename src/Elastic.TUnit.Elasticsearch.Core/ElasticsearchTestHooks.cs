@@ -23,9 +23,7 @@ public class ElasticsearchTestHooks
 		var allAttributes = GetAllAttributes(testDetails);
 
 		// Evaluate SkipTestAttribute subclasses
-		var skipTest = allAttributes
-			.OfType<SkipTestAttribute>()
-			.FirstOrDefault(a => a.Skip);
+		var skipTest = allAttributes.OfType<SkipTestAttribute>().FirstOrDefault(a => a.Skip);
 
 		if (skipTest != null)
 		{
@@ -75,8 +73,7 @@ public class ElasticsearchTestHooks
 		{
 			foreach (var param in ctor.GetParameters())
 			{
-				if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions
-					.TryGetValue(param.ParameterType, out var version))
+				if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions.TryGetValue(param.ParameterType, out var version))
 					return version;
 			}
 		}
@@ -90,8 +87,7 @@ public class ElasticsearchTestHooks
 
 			foreach (var arg in attrType.GetGenericArguments())
 			{
-				if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions
-					.TryGetValue(arg, out var version))
+				if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions.TryGetValue(arg, out var version))
 					return version;
 			}
 		}

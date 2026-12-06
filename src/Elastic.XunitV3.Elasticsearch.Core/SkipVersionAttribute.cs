@@ -25,7 +25,8 @@ public class SkipVersionAttribute : BeforeAfterTestAttribute
 		Reason = reason;
 		Ranges = string.IsNullOrEmpty(skipVersionRangesSeparatedByComma)
 			? new List<SemVer.Range>()
-			: skipVersionRangesSeparatedByComma.Split(',')
+			: skipVersionRangesSeparatedByComma
+				.Split(',')
 				.Select(r => r.Trim())
 				.Where(r => !string.IsNullOrWhiteSpace(r))
 				.Select(r => new SemVer.Range(r))
@@ -75,8 +76,7 @@ public class SkipVersionAttribute : BeforeAfterTestAttribute
 				continue;
 
 			var clusterType = iface.GetGenericArguments()[0];
-			if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions
-				.TryGetValue(clusterType, out var version))
+			if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions.TryGetValue(clusterType, out var version))
 				return version;
 		}
 
@@ -85,8 +85,7 @@ public class SkipVersionAttribute : BeforeAfterTestAttribute
 		{
 			foreach (var param in ctor.GetParameters())
 			{
-				if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions
-					.TryGetValue(param.ParameterType, out var version))
+				if (ElasticsearchCluster<ElasticsearchConfiguration>.ClusterVersions.TryGetValue(param.ParameterType, out var version))
 					return version;
 			}
 		}

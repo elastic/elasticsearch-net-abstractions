@@ -4,10 +4,9 @@
 
 using Elastic.Elasticsearch.Ephemeral;
 
-namespace Elastic.Elasticsearch.Xunit
+namespace Elastic.Elasticsearch.Xunit;
+
+public static class ElasticXunitRunner
 {
-	public static class ElasticXunitRunner
-	{
-		public static IEphemeralCluster<XunitClusterConfiguration> CurrentCluster { get; internal set; }
-	}
+	public static IEphemeralCluster<XunitClusterConfiguration> CurrentCluster { get; internal set; }
 }

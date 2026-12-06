@@ -23,228 +23,247 @@ using ICSharpCode.SharpZipLib.Tar;
 using ProcNet;
 using ProcNet.Std;
 
-namespace Elastic.Elasticsearch.Ephemeral.Tasks
+namespace Elastic.Elasticsearch.Ephemeral.Tasks;
+
+public interface IClusterComposeTask
 {
-	public interface IClusterComposeTask
-	{
-		void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster);
-	}
+	void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster);
+}
 
-	public interface IClusterTeardownTask
-	{
-		/// <summary>
-		///     Called when the cluster disposes, used to clean up after itself.
-		/// </summary>
-		/// <param name="cluster">The cluster configuration of the node that was started</param>
-		/// <param name="nodeStarted">Whether the cluster composer was successful in starting the node</param>
-		void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster, bool nodeStarted);
-	}
+public interface IClusterTeardownTask
+{
+	/// <summary>
+	///     Called when the cluster disposes, used to clean up after itself.
+	/// </summary>
+	/// <param name="cluster">The cluster configuration of the node that was started</param>
+	/// <param name="nodeStarted">Whether the cluster composer was successful in starting the node</param>
+	void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster, bool nodeStarted);
+}
 
-	public abstract class ClusterComposeTask : IClusterComposeTask
-	{
-		protected static bool IsWindows { get; } = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-		protected static string BinarySuffix => IsWindows ? ".bat" : string.Empty;
-		public abstract void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster);
+public abstract class ClusterComposeTask : IClusterComposeTask
+{
+	protected static bool IsWindows { get; } = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+	protected static string BinarySuffix => IsWindows ? ".bat" : string.Empty;
+	public abstract void Run(IEphemeralCluster<EphemeralClusterConfiguration> cluster);
 
-		protected static void DownloadFile(string from, string to)
+	protected static void DownloadFile(string from, string to)
+	{
+		if (File.Exists(to))
+			return;
+		var http = new HttpClient();
+		using (var stream = http.GetStreamAsync(new Uri(from)).GetAwaiter().GetResult())
+		using (var fileStream = File.Create(to))
 		{
-			if (File.Exists(to)) return;
-			var http = new HttpClient();
-			using (var stream = http.GetStreamAsync(new Uri(from)).GetAwaiter().GetResult())
-			using (var fileStream = File.Create(to))
-			{
-				stream.CopyTo(fileStream);
-				fileStream.Flush();
-			}
+			stream.CopyTo(fileStream);
+			fileStream.Flush();
 		}
+	}
 
-		protected string GetResponseException(HttpResponseMessage m) =>
-			$"Code: {m?.StatusCode} Reason: {m?.ReasonPhrase} Content: {GetResponseString(m)}";
+	protected string GetResponseException(HttpResponseMessage m) => $"Code: {m?.StatusCode} Reason: {m?.ReasonPhrase} Content: {GetResponseString(m)}";
 
-		protected string GetResponseString(HttpResponseMessage m) =>
-			m?.Content?.ReadAsStringAsync().ConfigureAwait(false).GetAwaiter().GetResult() ?? string.Empty;
+	protected string GetResponseString(HttpResponseMessage m) => m?.Content?.ReadAsStringAsync().ConfigureAwait(false).GetAwaiter().GetResult() ?? string.Empty;
 
-		protected HttpResponseMessage Get(IEphemeralCluster<EphemeralClusterConfiguration> cluster, string path,
-			string query) =>
-			Call(cluster, path, query, (c, u, t) => c.GetAsync(u, t));
+	protected HttpResponseMessage Get(IEphemeralCluster<EphemeralClusterConfiguration> cluster, string path, string query) =>
+		Call(cluster, path, query, (c, u, t) => c.GetAsync(u, t));
 
-		protected HttpResponseMessage Post(IEphemeralCluster<EphemeralClusterConfiguration> cluster, string path,
-			string query, string json) =>
-			Call(cluster, path, query,
-				(c, u, t) => c.PostAsync(u, new StringContent(json, Encoding.UTF8, "application/json"), t));
+	protected HttpResponseMessage Post(IEphemeralCluster<EphemeralClusterConfiguration> cluster, string path, string query, string json) =>
+		Call(cluster, path, query, (c, u, t) => c.PostAsync(u, new StringContent(json, Encoding.UTF8, "application/json"), t));
 
-		private HttpResponseMessage Call(
-			IEphemeralCluster<EphemeralClusterConfiguration> cluster,
-			string path,
-			string query,
-			Func<HttpClient, Uri, CancellationToken, Task<HttpResponseMessage>> verb)
+	private HttpResponseMessage Call(
+		IEphemeralCluster<EphemeralClusterConfiguration> cluster,
+		string path,
+		string query,
+		Func<HttpClient, Uri, CancellationToken, Task<HttpResponseMessage>> verb
+	)
+	{
+		var q = string.IsNullOrEmpty(query) ? "pretty=true" : query + "&pretty=true";
+		var statusUrl = new UriBuilder(cluster.NodesUris().First())
 		{
-			var q = string.IsNullOrEmpty(query) ? "pretty=true" : query + "&pretty=true";
-			var statusUrl = new UriBuilder(cluster.NodesUris().First()) {Path = path, Query = q}.Uri;
+			Path = path,
+			Query = q
+		}.Uri;
 
-			var tokenSource = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-			var handler = new HttpClientHandler
+		var tokenSource = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+		var handler = new HttpClientHandler
+		{
+			AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip | DecompressionMethods.None,
+		};
+		if (cluster.DetectedProxy != DetectedProxySoftware.None)
+			handler.Proxy = new WebProxy
 			{
-				AutomaticDecompression =
-					DecompressionMethods.Deflate | DecompressionMethods.GZip | DecompressionMethods.None,
+				Address = new Uri("http://localhost:8080")
 			};
-			if (cluster.DetectedProxy != DetectedProxySoftware.None)
-				handler.Proxy = new WebProxy { Address = new Uri("http://localhost:8080") };
 
-			cluster.Writer.WriteDiagnostic(
-				$"{{{nameof(Call)}}} [{statusUrl}] SSL: {cluster.ClusterConfiguration.EnableSsl} Security: {cluster.ClusterConfiguration.EnableSecurity}");
-			if (cluster.ClusterConfiguration.EnableSsl)
-			{
+		cluster.Writer.WriteDiagnostic(
+			$"{{{nameof(Call)}}} [{statusUrl}] SSL: {cluster.ClusterConfiguration.EnableSsl} Security: {cluster.ClusterConfiguration.EnableSecurity}"
+		);
+		if (cluster.ClusterConfiguration.EnableSsl)
+		{
 #if !NETSTANDARD && !NET8_0_OR_GREATER
-				ServicePointManager.ServerCertificateValidationCallback += ServerCertificateValidationCallback;
+			ServicePointManager.ServerCertificateValidationCallback += ServerCertificateValidationCallback;
 #else
 				handler.ServerCertificateCustomValidationCallback += (m, c, cn, p) => true;
 #endif
-			}
+		}
 
-			using var client = new HttpClient(handler) {Timeout = TimeSpan.FromSeconds(20)};
-			if (cluster.ClusterConfiguration.EnableSecurity)
-			{
-				var byteArray =
-					Encoding.ASCII.GetBytes(
-						$"{ClusterAuthentication.Admin.Username}:{ClusterAuthentication.Admin.Password}");
-				client.DefaultRequestHeaders.Authorization =
-					new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
-			}
+		using var client = new HttpClient(handler)
+		{
+			Timeout = TimeSpan.FromSeconds(20)
+		};
+		if (cluster.ClusterConfiguration.EnableSecurity)
+		{
+			var byteArray = Encoding.ASCII.GetBytes($"{ClusterAuthentication.Admin.Username}:{ClusterAuthentication.Admin.Password}");
+			client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
+		}
 
-			try
-			{
-				var response = verb(client, statusUrl, tokenSource.Token).ConfigureAwait(false).GetAwaiter()
-					.GetResult();
-				if (response.StatusCode == HttpStatusCode.OK) return response;
-				cluster.Writer.WriteDiagnostic(
-					$"{{{nameof(Call)}}} [{statusUrl}] Bad status code: [{(int) response.StatusCode}]");
-				var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-				foreach (var l in (body ?? string.Empty).Split('\n', '\r'))
-					cluster.Writer.WriteDiagnostic($"{{{nameof(Call)}}} [{statusUrl}] returned [{l}]");
-			}
-			catch (Exception e)
-			{
-				cluster.Writer.WriteError($"{{{nameof(Call)}}} [{statusUrl}] exception: {e}");
-				// ignored
-			}
-			finally
-			{
+		try
+		{
+			var response = verb(client, statusUrl, tokenSource.Token).ConfigureAwait(false).GetAwaiter().GetResult();
+			if (response.StatusCode == HttpStatusCode.OK)
+				return response;
+			cluster.Writer.WriteDiagnostic($"{{{nameof(Call)}}} [{statusUrl}] Bad status code: [{(int) response.StatusCode}]");
+			var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+			foreach (var l in (body ?? string.Empty).Split('\n', '\r'))
+				cluster.Writer.WriteDiagnostic($"{{{nameof(Call)}}} [{statusUrl}] returned [{l}]");
+		}
+		catch (Exception e)
+		{
+			cluster.Writer.WriteError($"{{{nameof(Call)}}} [{statusUrl}] exception: {e}");
+			// ignored
+		}
+		finally
+		{
 #if !NETSTANDARD && !NET8_0_OR_GREATER
-				ServicePointManager.ServerCertificateValidationCallback -= ServerCertificateValidationCallback;
+			ServicePointManager.ServerCertificateValidationCallback -= ServerCertificateValidationCallback;
 #endif
-			}
-
-			return null;
 		}
 
-		private static bool ServerCertificateValidationCallback(object sender, X509Certificate certificate,
-			X509Chain chain, SslPolicyErrors sslpolicyerrors) => true;
+		return null;
+	}
 
-		protected static void WriteFileIfNotExist(string fileLocation, string contents)
+	private static bool ServerCertificateValidationCallback(object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslpolicyerrors) =>
+		true;
+
+	protected static void WriteFileIfNotExist(string fileLocation, string contents)
+	{
+		if (!File.Exists(fileLocation))
+			File.WriteAllText(fileLocation, contents);
+	}
+
+	protected static void ExecuteBinary(
+		EphemeralClusterConfiguration config,
+		IConsoleLineHandler writer,
+		string binary,
+		string description,
+		params string[] arguments
+	) => ExecuteBinaryInternal(config, writer, binary, description, arguments);
+
+	private static void ExecuteBinaryInternal(
+		EphemeralClusterConfiguration config,
+		IConsoleLineHandler writer,
+		string binary,
+		string description,
+		params string[] arguments
+	)
+	{
+		var command = $"{{{binary}}} {{{string.Join(" ", arguments)}}}";
+		writer?.WriteDiagnostic($"{{{nameof(ExecuteBinary)}}} starting process [{description}] {command}");
+
+		var timeout = TimeSpan.FromSeconds(420);
+		var processStartArguments = new StartArguments(binary, arguments)
 		{
-			if (!File.Exists(fileLocation)) File.WriteAllText(fileLocation, contents);
-		}
-
-		protected static void ExecuteBinary(EphemeralClusterConfiguration config, IConsoleLineHandler writer,
-			string binary, string description, params string[] arguments) =>
-			ExecuteBinaryInternal(config, writer, binary, description, arguments);
-
-		private static void ExecuteBinaryInternal(EphemeralClusterConfiguration config, IConsoleLineHandler writer,
-			string binary, string description, params string[] arguments)
-		{
-			var command = $"{{{binary}}} {{{string.Join(" ", arguments)}}}";
-			writer?.WriteDiagnostic($"{{{nameof(ExecuteBinary)}}} starting process [{description}] {command}");
-
-			var timeout = TimeSpan.FromSeconds(420);
-			var processStartArguments = new StartArguments(binary, arguments)
+			Environment = new Dictionary<string, string>
 			{
-				Environment = new Dictionary<string, string>
 				{
-					{config.FileSystem.ConfigEnvironmentVariableName, config.FileSystem.ConfigPath},
-					{"ES_HOME", config.FileSystem.ElasticsearchHome}
+					config.FileSystem.ConfigEnvironmentVariableName,
+					config.FileSystem.ConfigPath
 				},
-				Timeout = timeout,
-				ConsoleOutWriter = new ConsoleOutColorWriter(),
-			};
+				{
+					"ES_HOME",
+					config.FileSystem.ElasticsearchHome
+				}
+			},
+			Timeout = timeout,
+			ConsoleOutWriter = new ConsoleOutColorWriter(),
+		};
 
-			writer.WriteDiagnostic($"{binary} {string.Join(" ", arguments)}");
+		writer.WriteDiagnostic($"{binary} {string.Join(" ", arguments)}");
 
-			var result = Proc.Start(processStartArguments);
+		var result = Proc.Start(processStartArguments);
 
-			if (!result.Completed)
-				throw new Exception($"Timeout while executing {description} exceeded {timeout}");
+		if (!result.Completed)
+			throw new Exception($"Timeout while executing {description} exceeded {timeout}");
 
-			if (result.ExitCode != 0)
-				throw new Exception(
-					$"Expected exit code 0 but received ({result.ExitCode}) while executing {description}: {command}");
+		if (result.ExitCode != 0)
+			throw new Exception($"Expected exit code 0 but received ({result.ExitCode}) while executing {description}: {command}");
 
-			var errorOut = result.ConsoleOut.Where(c => c.Error).ToList();
-			// this manifested when calling certgen on versions smaller then 5.2.0
-			if (errorOut.Any() && config.Version < "5.2.0")
-				errorOut = errorOut.Where(e => !e.Line.Contains("No log4j2 configuration file found")).ToList();
+		var errorOut = result.ConsoleOut.Where(c => c.Error).ToList();
+		// this manifested when calling certgen on versions smaller then 5.2.0
+		if (errorOut.Any() && config.Version < "5.2.0")
+			errorOut = errorOut.Where(e => !e.Line.Contains("No log4j2 configuration file found")).ToList();
 
-			errorOut = errorOut
-				.Where(e => !string.IsNullOrWhiteSpace(e.Line))
-				.Where(e => !e.Line.Contains("usage of JAVA_HOME is deprecated"))
-				.Where(e => !e.Line.Contains("using ES_JAVA_HOME"))
-				.Where(e => !e.Line.Trim().StartsWith("warning:"))
-				.ToList();
+		errorOut = errorOut
+			.Where(e => !string.IsNullOrWhiteSpace(e.Line))
+			.Where(e => !e.Line.Contains("usage of JAVA_HOME is deprecated"))
+			.Where(e => !e.Line.Contains("using ES_JAVA_HOME"))
+			.Where(e => !e.Line.Trim().StartsWith("warning:"))
+			.ToList();
 
-			if (errorOut.Any() && !binary.Contains("plugin") && !binary.Contains("cert"))
-				throw new Exception(
-					$"Received error out with exitCode ({result.ExitCode}) while executing {description}: {command}");
+		if (errorOut.Any() && !binary.Contains("plugin") && !binary.Contains("cert"))
+			throw new Exception($"Received error out with exitCode ({result.ExitCode}) while executing {description}: {command}");
 
-			writer?.WriteDiagnostic(
-				$"{{{nameof(ExecuteBinary)}}} finished process [{description}] {{{result.ExitCode}}}");
-		}
+		writer?.WriteDiagnostic($"{{{nameof(ExecuteBinary)}}} finished process [{description}] {{{result.ExitCode}}}");
+	}
 
-		protected static void CopyFolder(string source, string target, bool overwrite = true)
+	protected static void CopyFolder(string source, string target, bool overwrite = true)
+	{
+		foreach (var sourceDir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
 		{
-			foreach (var sourceDir in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
-			{
-				var targetDir = sourceDir.Replace(source, target);
-				Directory.CreateDirectory(targetDir);
-			}
-
-			foreach (var sourcePath in Directory.GetFiles(source, "*.*", SearchOption.AllDirectories))
-			{
-				var targetPath = sourcePath.Replace(source, target);
-				if (!overwrite && File.Exists(targetPath)) continue;
-				File.Copy(sourcePath, targetPath, overwrite);
-			}
+			var targetDir = sourceDir.Replace(source, target);
+			Directory.CreateDirectory(targetDir);
 		}
 
-		protected static void Extract(string file, string toFolder)
+		foreach (var sourcePath in Directory.GetFiles(source, "*.*", SearchOption.AllDirectories))
 		{
-			if (file.EndsWith(".zip")) ExtractZip(file, toFolder);
-			else if (file.EndsWith(".tar.gz")) ExtractTarGz(file, toFolder);
-			else if (file.EndsWith(".tar")) ExtractTar(file, toFolder);
-			else throw new Exception("Can not extract:" + file);
+			var targetPath = sourcePath.Replace(source, target);
+			if (!overwrite && File.Exists(targetPath))
+				continue;
+			File.Copy(sourcePath, targetPath, overwrite);
 		}
+	}
 
-		private static void ExtractTar(string file, string toFolder)
+	protected static void Extract(string file, string toFolder)
+	{
+		if (file.EndsWith(".zip"))
+			ExtractZip(file, toFolder);
+		else if (file.EndsWith(".tar.gz"))
+			ExtractTarGz(file, toFolder);
+		else if (file.EndsWith(".tar"))
+			ExtractTar(file, toFolder);
+		else
+			throw new Exception("Can not extract:" + file);
+	}
+
+	private static void ExtractTar(string file, string toFolder)
+	{
+		using var inStream = File.OpenRead(file);
+		using var tarArchive = TarArchive.CreateInputTarArchive(inStream, Encoding.UTF8);
+		tarArchive.ExtractContents(toFolder);
+	}
+
+	private static void ExtractTarGz(string file, string toFolder)
+	{
+		if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 		{
 			using var inStream = File.OpenRead(file);
-			using var tarArchive = TarArchive.CreateInputTarArchive(inStream, Encoding.UTF8);
+			using var gzipStream = new GZipInputStream(inStream);
+			using var tarArchive = TarArchive.CreateInputTarArchive(gzipStream, Encoding.UTF8);
 			tarArchive.ExtractContents(toFolder);
 		}
-
-		private static void ExtractTarGz(string file, string toFolder)
-		{
-			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-			{
-				using var inStream = File.OpenRead(file);
-				using var gzipStream = new GZipInputStream(inStream);
-				using var tarArchive = TarArchive.CreateInputTarArchive(gzipStream, Encoding.UTF8);
-				tarArchive.ExtractContents(toFolder);
-			}
-			else
-				//SharpZipLib loses permissions when untarring
-				Proc.Exec("tar", "-zxf", file, "-C", toFolder);
-		}
-
-		private static void ExtractZip(string file, string toFolder) =>
-			ZipFile.ExtractToDirectory(file, toFolder);
+		else
+			//SharpZipLib loses permissions when untarring
+			Proc.Exec("tar", "-zxf", file, "-C", toFolder);
 	}
+
+	private static void ExtractZip(string file, string toFolder) => ZipFile.ExtractToDirectory(file, toFolder);
 }

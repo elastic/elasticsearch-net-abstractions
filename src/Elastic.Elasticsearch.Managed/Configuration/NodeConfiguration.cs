@@ -8,77 +8,78 @@ using Elastic.Elasticsearch.Managed.FileSystem;
 using Elastic.Stack.ArtifactsApi;
 using ProcNet;
 
-namespace Elastic.Elasticsearch.Managed.Configuration
+namespace Elastic.Elasticsearch.Managed.Configuration;
+
+public class NodeConfiguration
 {
-	public class NodeConfiguration
+	private Action<StartArguments> _defaultStartArgs = s =>
+	{ };
+
+	public NodeConfiguration(ElasticVersion version, int? port = null) : this(new ClusterConfiguration(version), port)
+	{ }
+
+	public NodeConfiguration(IClusterConfiguration<NodeFileSystem> clusterConfiguration, int? port = null, string nodePrefix = null)
 	{
-		private Action<StartArguments> _defaultStartArgs = s => { };
+		ClusterConfiguration = clusterConfiguration;
+		DesiredPort = port;
+		DesiredNodeName = CreateNodeName(port, nodePrefix) ?? clusterConfiguration.CreateNodeName(port);
+		Settings = new NodeSettings(clusterConfiguration.DefaultNodeSettings);
 
-		public NodeConfiguration(ElasticVersion version, int? port = null) : this(new ClusterConfiguration(version),
-			port)
-		{
-		}
+		if (!string.IsNullOrWhiteSpace(DesiredNodeName))
+			Settings.Add("node.name", DesiredNodeName);
+		if (DesiredPort.HasValue)
+			Settings.Add("http.port", DesiredPort.Value.ToString(CultureInfo.InvariantCulture));
+	}
 
-		public NodeConfiguration(IClusterConfiguration<NodeFileSystem> clusterConfiguration, int? port = null,
-			string nodePrefix = null)
-		{
-			ClusterConfiguration = clusterConfiguration;
-			DesiredPort = port;
-			DesiredNodeName = CreateNodeName(port, nodePrefix) ?? clusterConfiguration.CreateNodeName(port);
-			Settings = new NodeSettings(clusterConfiguration.DefaultNodeSettings);
+	private IClusterConfiguration<NodeFileSystem> ClusterConfiguration { get; }
 
-			if (!string.IsNullOrWhiteSpace(DesiredNodeName)) Settings.Add("node.name", DesiredNodeName);
-			if (DesiredPort.HasValue)
-				Settings.Add("http.port", DesiredPort.Value.ToString(CultureInfo.InvariantCulture));
-		}
+	public int? DesiredPort { get; }
+	public string DesiredNodeName { get; }
 
-		private IClusterConfiguration<NodeFileSystem> ClusterConfiguration { get; }
+	public Action<StartArguments> ModifyStartArguments
+	{
+		get => _defaultStartArgs;
+		set =>
+			_defaultStartArgs = value ??
+				(s =>
+				{ });
+	}
 
-		public int? DesiredPort { get; }
-		public string DesiredNodeName { get; }
+	/// <summary>
+	///     Wheter <see cref="ElasticsearchNode" /> should continue to write output to console after it has started.
+	///     <para>Defaults to true but useful to turn of if it proofs to be too noisy </para>
+	/// </summary>
+	public bool ShowElasticsearchOutputAfterStarted { get; set; } = true;
 
-		public Action<StartArguments> ModifyStartArguments
-		{
-			get => _defaultStartArgs;
-			set => _defaultStartArgs = value ?? (s => { });
-		}
+	/// <summary>
+	///     The expected duration of the shut down sequence for Elasticsearch. After this wait duration a hard kill will occur.
+	/// </summary>
+	public TimeSpan WaitForShutdown { get; set; } = TimeSpan.FromSeconds(10);
 
-		/// <summary>
-		///     Wheter <see cref="ElasticsearchNode" /> should continue to write output to console after it has started.
-		///     <para>Defaults to true but useful to turn of if it proofs to be too noisy </para>
-		/// </summary>
-		public bool ShowElasticsearchOutputAfterStarted { get; set; } = true;
+	/// <summary>
+	///     Copy of <see cref="IClusterConfiguration{TFileSystem}.DefaultNodeSettings" />. Add individual node settings here.
+	/// </summary>
+	public NodeSettings Settings { get; }
 
-		/// <summary>
-		///     The expected duration of the shut down sequence for Elasticsearch. After this wait duration a hard kill will occur.
-		/// </summary>
-		public TimeSpan WaitForShutdown { get; set; } = TimeSpan.FromSeconds(10);
+	public INodeFileSystem FileSystem => ClusterConfiguration.FileSystem;
+	public ElasticVersion Version => ClusterConfiguration.Version;
+	public string[] CommandLineArguments => Settings.ToCommandLineArguments(Version);
 
-		/// <summary>
-		///     Copy of <see cref="IClusterConfiguration{TFileSystem}.DefaultNodeSettings" />. Add individual node settings here.
-		/// </summary>
-		public NodeSettings Settings { get; }
+	public void InitialMasterNodes(string initialMasterNodes) => Settings.Add("cluster.initial_master_nodes", initialMasterNodes, ">=7.0.0.beta1");
 
-		public INodeFileSystem FileSystem => ClusterConfiguration.FileSystem;
-		public ElasticVersion Version => ClusterConfiguration.Version;
-		public string[] CommandLineArguments => Settings.ToCommandLineArguments(Version);
+	public string AttributeKey(string attribute)
+	{
+		var attr = Version.Major >= 5 ? "attr." : "";
+		return $"node.{attr}{attribute}";
+	}
 
-		public void InitialMasterNodes(string initialMasterNodes) =>
-			Settings.Add("cluster.initial_master_nodes", initialMasterNodes, ">=7.0.0.beta1");
+	public void Add(string key, string value) => Settings.Add(key, value);
 
-		public string AttributeKey(string attribute)
-		{
-			var attr = Version.Major >= 5 ? "attr." : "";
-			return $"node.{attr}{attribute}";
-		}
-
-		public void Add(string key, string value) => Settings.Add(key, value);
-
-		private string CreateNodeName(int? node, string prefix = null)
-		{
-			if (prefix == null) return null;
-			var suffix = Guid.NewGuid().ToString("N").Substring(0, 6);
-			return $"{prefix.Replace("Cluster", "").ToLowerInvariant()}-node-{suffix}{node}";
-		}
+	private string CreateNodeName(int? node, string prefix = null)
+	{
+		if (prefix == null)
+			return null;
+		var suffix = Guid.NewGuid().ToString("N").Substring(0, 6);
+		return $"{prefix.Replace("Cluster", "").ToLowerInvariant()}-node-{suffix}{node}";
 	}
 }

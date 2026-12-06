@@ -10,23 +10,22 @@ using Elastic.Elasticsearch.Managed.ConsoleWriters;
 using Elastic.Stack.ArtifactsApi;
 using Elastic.Stack.ArtifactsApi.Products;
 
-namespace Elastic.Managed.Example
+namespace Elastic.Managed.Example;
+
+public static class Program
 {
-	public static class Program
+	public static void Main(string[] args)
 	{
-		public static void Main(string[] args)
-		{
-			ElasticVersion version = "latest-8";
-			var folderName = version.Artifact(Product.Elasticsearch).LocalFolderName;
+		ElasticVersion version = "latest-8";
+		var folderName = version.Artifact(Product.Elasticsearch).LocalFolderName;
 
-			var temp = Path.Combine(Path.GetTempPath(), "elastic", folderName, "my-cluster");
-			var home = Path.Combine(temp, "home");
+		var temp = Path.Combine(Path.GetTempPath(), "elastic", folderName, "my-cluster");
+		var home = Path.Combine(temp, "home");
 
-			var clusterConfiguration = new ClusterConfiguration(version, home, 2);
-			using (var cluster = new ElasticsearchCluster(clusterConfiguration))
-				cluster.Start(new ConsoleLineWriter(), TimeSpan.FromMinutes(2));
+		var clusterConfiguration = new ClusterConfiguration(version, home, 2);
+		using (var cluster = new ElasticsearchCluster(clusterConfiguration))
+			cluster.Start(new ConsoleLineWriter(), TimeSpan.FromMinutes(2));
 
-			Console.WriteLine("Program ended");
-		}
+		Console.WriteLine("Program ended");
 	}
 }

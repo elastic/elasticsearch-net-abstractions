@@ -31,12 +31,12 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 
 	private static readonly string[] NodeAnsiColors =
 	[
-		"\x1b[32m",  // Green
-		"\x1b[34m",  // Blue
-		"\x1b[31m",  // Red
-		"\x1b[36m",  // Cyan
-		"\x1b[33m",  // Yellow
-		"\x1b[94m",  // Bright Blue
+		"\x1b[32m", // Green
+		"\x1b[34m", // Blue
+		"\x1b[31m", // Red
+		"\x1b[36m", // Cyan
+		"\x1b[33m", // Yellow
+		"\x1b[94m", // Bright Blue
 	];
 
 	static AnsiConsoleLineWriter()
@@ -49,19 +49,23 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 		}
 
 		var term = Environment.GetEnvironmentVariable("TERM") ?? "";
-		UseColor = term.Contains("color", StringComparison.OrdinalIgnoreCase)
-		           || term.Contains("xterm", StringComparison.OrdinalIgnoreCase)
-		           || term.Contains("screen", StringComparison.OrdinalIgnoreCase)
-		           || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
-		           || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"))
-		           || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEAMCITY_VERSION"))
-		           || Environment.UserInteractive;
+		UseColor = term.Contains("color", StringComparison.OrdinalIgnoreCase) || term.Contains("xterm", StringComparison.OrdinalIgnoreCase) || term.Contains(
+			"screen",
+			StringComparison.OrdinalIgnoreCase
+		) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) ||
+			!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEAMCITY_VERSION")) || Environment.UserInteractive;
 	}
 
 	public AnsiConsoleLineWriter(IList<string> nodes)
 	{
-		_out = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
-		_err = new StreamWriter(Console.OpenStandardError()) { AutoFlush = true };
+		_out = new StreamWriter(Console.OpenStandardOutput())
+		{
+			AutoFlush = true
+		};
+		_err = new StreamWriter(Console.OpenStandardError())
+		{
+			AutoFlush = true
+		};
 
 		_nodeColors = new Dictionary<string, string>();
 		if (nodes != null)
@@ -73,8 +77,7 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 
 	public void Handle(LineOut lineOut)
 	{
-		var parsed = LineOutParser.TryParse(lineOut.Line,
-			out var date, out var level, out var section, out var node, out var message, out _);
+		var parsed = LineOutParser.TryParse(lineOut.Line, out var date, out var level, out var section, out var node, out var message, out _);
 
 		lock (Lock)
 		{
@@ -84,8 +87,7 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 				WriteParsedLine(w, date, level, section, node, message);
 			else if (ExceptionLineParser.TryParseCause(lineOut.Line, out var cause, out var causeMessage))
 				WriteCausedBy(w, cause, causeMessage);
-			else if (ExceptionLineParser.TryParseStackTrace(lineOut.Line, out var at, out var method,
-				         out var file, out var jar))
+			else if (ExceptionLineParser.TryParseStackTrace(lineOut.Line, out var at, out var method, out var file, out var jar))
 				WriteStackTrace(w, at, method, file, jar);
 			else
 				WriteRaw(w, lineOut.Error, lineOut.Line);
@@ -110,7 +112,7 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 
 	internal static void WriteParsed(TextWriter w, string date, string level, string section, string node, string message, string nodeColor = "\x1b[32m")
 	{
-		WriteBlock(w, "\x1b[90m", date);        // Dark Gray
+		WriteBlock(w, "\x1b[90m", date); // Dark Gray
 		WriteBlock(w, LevelColor(level), level, 5);
 
 		if (!string.IsNullOrWhiteSpace(section))
@@ -166,7 +168,8 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 
 	private static void WriteBlock(TextWriter w, string color, string text, int? pad = null)
 	{
-		if (string.IsNullOrEmpty(text)) return;
+		if (string.IsNullOrEmpty(text))
+			return;
 		var padded = pad.HasValue ? text.PadRight(pad.Value) : text;
 		w.Write(Color("\x1b[90m")); // Dark Gray for brackets
 		w.Write('[');
@@ -176,16 +179,15 @@ internal class AnsiConsoleLineWriter : IConsoleLineHandler
 		w.Write(']');
 	}
 
-	private static string LevelColor(string level) =>
-		level switch
-		{
-			"WARN" => "\x1b[33m",   // Yellow
-			"FATAL" => "\x1b[31m",  // Red
-			"ERROR" => "\x1b[31m",  // Red
-			"DEBUG" => "\x1b[90m",  // Dark Gray
-			"TRACE" => "\x1b[90m",  // Dark Gray
-			_ => "\x1b[36m",        // Cyan
-		};
+	private static string LevelColor(string level) => level switch
+	{
+		"WARN" => "\x1b[33m", // Yellow
+		"FATAL" => "\x1b[31m", // Red
+		"ERROR" => "\x1b[31m", // Red
+		"DEBUG" => "\x1b[90m", // Dark Gray
+		"TRACE" => "\x1b[90m", // Dark Gray
+		_ => "\x1b[36m", // Cyan
+	};
 
 	private static string Color(string ansi) => UseColor ? ansi : "";
 	private static string Reset => UseColor ? "\x1b[0m" : "";

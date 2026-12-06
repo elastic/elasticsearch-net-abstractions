@@ -5,18 +5,15 @@
 using System;
 using ProcNet.Std;
 
-namespace Elastic.Elasticsearch.Managed.ConsoleWriters
+namespace Elastic.Elasticsearch.Managed.ConsoleWriters;
+
+internal class NoopConsoleLineWriter : IConsoleLineHandler
 {
-	internal class NoopConsoleLineWriter : IConsoleLineHandler
-	{
-		public static NoopConsoleLineWriter Instance { get; } = new NoopConsoleLineWriter();
+	public static NoopConsoleLineWriter Instance { get; } = new NoopConsoleLineWriter();
 
-		public void Handle(LineOut lineOut)
-		{
-		}
+	public void Handle(LineOut lineOut)
+	{ }
 
-		public void Handle(Exception e)
-		{
-		}
-	}
+	public void Handle(Exception e)
+	{ }
 }

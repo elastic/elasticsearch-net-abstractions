@@ -8,9 +8,9 @@ using Nullean.Xunit.Partitions.v3.Sdk;
 
 namespace Elastic.XunitV3.ExampleComplex;
 
-public abstract class ClusterTestClassBase<TCluster>(TCluster cluster)
-	: IClusterFixture<TCluster>
-	where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>, IPartitionLifetime
+public abstract class ClusterTestClassBase<TCluster>(
+	TCluster cluster
+) : IClusterFixture<TCluster> where TCluster : ElasticsearchCluster<ElasticsearchConfiguration>, IPartitionLifetime
 {
 	protected TCluster Cluster { get; } = cluster;
 }

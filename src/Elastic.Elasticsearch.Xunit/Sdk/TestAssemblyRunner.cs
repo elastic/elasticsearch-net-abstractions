@@ -17,95 +17,90 @@ using Nullean.Xunit.Partitions.Sdk;
 using Xunit.Abstractions;
 using Xunit.Sdk;
 
-namespace Elastic.Elasticsearch.Xunit.Sdk
+namespace Elastic.Elasticsearch.Xunit.Sdk;
+
+public class TestAssemblyRunnerFactory : ITestAssemblyRunnerFactory
 {
+	public XunitTestAssemblyRunner Create(
+		ITestAssembly testAssembly,
+		IEnumerable<IXunitTestCase> testCases,
+		IMessageSink diagnosticMessageSink,
+		IMessageSink executionMessageSink,
+		ITestFrameworkExecutionOptions executionOptions
+	) => new TestAssemblyRunner(testAssembly, testCases, diagnosticMessageSink, executionMessageSink, executionOptions);
+}
 
-	public class TestAssemblyRunnerFactory : ITestAssemblyRunnerFactory
+internal class TestAssemblyRunner : PartitionTestAssemblyRunner<IEphemeralCluster<XunitClusterConfiguration>>
+{
+	public TestAssemblyRunner(
+		ITestAssembly testAssembly,
+		IEnumerable<IXunitTestCase> testCases,
+		IMessageSink diagnosticMessageSink,
+		IMessageSink executionMessageSink,
+		ITestFrameworkExecutionOptions executionOptions
+	) : base(testAssembly, testCases, diagnosticMessageSink, executionMessageSink, executionOptions, typeof(IClusterFixture<>))
 	{
-		public XunitTestAssemblyRunner Create(ITestAssembly testAssembly, IEnumerable<IXunitTestCase> testCases,
-			IMessageSink diagnosticMessageSink,
-			IMessageSink executionMessageSink, ITestFrameworkExecutionOptions executionOptions) =>
-			new TestAssemblyRunner(testAssembly, testCases, diagnosticMessageSink, executionMessageSink,
-				executionOptions);
+		RunIntegrationTests = executionOptions.GetValue<bool>(nameof(ElasticXunitRunOptions.RunIntegrationTests));
+		RunUnitTests = executionOptions.GetValue<bool>(nameof(ElasticXunitRunOptions.RunUnitTests));
+		IntegrationTestsMayUseAlreadyRunningNode = executionOptions.GetValue<bool>(nameof(ElasticXunitRunOptions.IntegrationTestsMayUseAlreadyRunningNode));
 	}
-	internal class TestAssemblyRunner : PartitionTestAssemblyRunner<IEphemeralCluster<XunitClusterConfiguration>>
+
+	private bool RunIntegrationTests { get; }
+	private bool IntegrationTestsMayUseAlreadyRunningNode { get; }
+	private bool RunUnitTests { get; }
+
+	protected override async Task<RunSummary> RunTestCollectionsAsync(IMessageBus bus, CancellationTokenSource cancellationTokenSource)
 	{
-		public TestAssemblyRunner(ITestAssembly testAssembly,
-			IEnumerable<IXunitTestCase> testCases,
-			IMessageSink diagnosticMessageSink,
-			IMessageSink executionMessageSink,
-			ITestFrameworkExecutionOptions executionOptions)
-			: base(testAssembly, testCases, diagnosticMessageSink, executionMessageSink, executionOptions, typeof(IClusterFixture<>))
+		if (RunUnitTests && !RunIntegrationTests)
+			return await RunAllWithoutPartitionFixture(bus, cancellationTokenSource).ConfigureAwait(false);
+
+		return await RunAllTests(bus, cancellationTokenSource).ConfigureAwait(false);
+	}
+
+	protected override async Task UseStateAndRun(
+		IEphemeralCluster<XunitClusterConfiguration> cluster,
+		Func<int?, Task> runGroup,
+		Func<Exception, string, Task> failAll
+	)
+	{
+		using (cluster)
 		{
-			RunIntegrationTests = executionOptions.GetValue<bool>(nameof(ElasticXunitRunOptions.RunIntegrationTests));
-			RunUnitTests = executionOptions.GetValue<bool>(nameof(ElasticXunitRunOptions.RunUnitTests));
-			IntegrationTestsMayUseAlreadyRunningNode =
-				executionOptions.GetValue<bool>(nameof(ElasticXunitRunOptions
-					.IntegrationTestsMayUseAlreadyRunningNode));
-		}
+			ElasticXunitRunner.CurrentCluster = cluster;
+			var clusterConfiguration = cluster.ClusterConfiguration;
+			var timeout = clusterConfiguration?.Timeout ?? TimeSpan.FromMinutes(2);
 
-		private bool RunIntegrationTests { get; }
-		private bool IntegrationTestsMayUseAlreadyRunningNode { get; }
-		private bool RunUnitTests { get; }
-
-		protected override async Task<RunSummary> RunTestCollectionsAsync(IMessageBus bus,
-			CancellationTokenSource cancellationTokenSource)
-		{
-			if (RunUnitTests && !RunIntegrationTests)
-				return await RunAllWithoutPartitionFixture(bus, cancellationTokenSource)
-					.ConfigureAwait(false);
-
-			return await RunAllTests(bus, cancellationTokenSource)
-				.ConfigureAwait(false);
-		}
-
-		protected override async Task UseStateAndRun(
-			IEphemeralCluster<XunitClusterConfiguration> cluster,
-			Func<int?, Task> runGroup,
-			Func<Exception, string, Task> failAll
-		)
-		{
-			using (cluster)
-			{
-				ElasticXunitRunner.CurrentCluster = cluster;
-				var clusterConfiguration = cluster.ClusterConfiguration;
-				var timeout = clusterConfiguration?.Timeout ?? TimeSpan.FromMinutes(2);
-
-				var started = false;
-				try
-				{
-					if (!IntegrationTestsMayUseAlreadyRunningNode || !ValidateRunningVersion(cluster))
-						 cluster.Start(timeout);
-
-					started = true;
-				}
-				catch (Exception e)
-				{
-					await failAll(e, $"Further logs might be available at: {cluster.ClusterConfiguration?.FileSystem?.LogsPath}")
-						.ConfigureAwait(false);
-				}
-				if (started)
-					await runGroup(clusterConfiguration?.MaxConcurrency).ConfigureAwait(false);
-			}
-		}
-
-		private static bool ValidateRunningVersion(IEphemeralCluster<XunitClusterConfiguration> cluster)
-		{
+			var started = false;
 			try
 			{
-				var t = new ValidateRunningVersion();
-				t.Run(cluster);
-				return true;
+				if (!IntegrationTestsMayUseAlreadyRunningNode || !ValidateRunningVersion(cluster))
+					cluster.Start(timeout);
+
+				started = true;
 			}
-			catch (Exception)
+			catch (Exception e)
 			{
-				return false;
+				await failAll(e, $"Further logs might be available at: {cluster.ClusterConfiguration?.FileSystem?.LogsPath}").ConfigureAwait(false);
 			}
+			if (started)
+				await runGroup(clusterConfiguration?.MaxConcurrency).ConfigureAwait(false);
 		}
-
-		public static Type GetClusterFixtureType(ITypeInfo testClass) =>
-			GetPartitionFixtureType(testClass, typeof(IClusterFixture<>));
-
-
 	}
+
+	private static bool ValidateRunningVersion(IEphemeralCluster<XunitClusterConfiguration> cluster)
+	{
+		try
+		{
+			var t = new ValidateRunningVersion();
+			t.Run(cluster);
+			return true;
+		}
+		catch (Exception)
+		{
+			return false;
+		}
+	}
+
+	public static Type GetClusterFixtureType(ITypeInfo testClass) => GetPartitionFixtureType(testClass, typeof(IClusterFixture<>));
+
+
 }
