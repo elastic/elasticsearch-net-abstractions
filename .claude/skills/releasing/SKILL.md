@@ -5,7 +5,7 @@ description: Use when asked to release, tag, or publish a new package version, o
 
 # Releasing elasticsearch-net-abstractions
 
-A draft of the next release always exists: `release-drafter` rebuilds it on every push to `main` from the labels of the
+A draft of the next release always exists: `release-drafter` rebuilds it on every push to `master` from the labels of the
 merged pull requests (`.github/release-drafter.yml`), and `pr-labels` makes sure every pull request has one. So a
 release is publishing the latest draft. Do not write notes, create tags or create releases by hand.
 
@@ -26,7 +26,7 @@ Publishing is irreversible (it pushes to nuget.org), so only do it when the user
    gh release edit <version> -R elastic/elasticsearch-net-abstractions --draft=false
    ```
 
-That creates the tag on `main` (the bare version, never `v1.2.0`) and starts `ci.yml` (`release: published`): it builds
+That creates the tag on `master` (the bare version, never `v1.2.0`) and starts `ci.yml` (`release: published`): it builds
 and tests the tag, and pushes the packages to nuget.org (short-lived key from trusted publishing). Watch it with
 `gh run list -R elastic/elasticsearch-net-abstractions --workflow ci.yml --limit 1`.
 
