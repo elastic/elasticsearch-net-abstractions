@@ -1,6 +1,6 @@
 # Elastic.Elasticsearch.Xunit
 
-Write integration tests against Elasticsearch `2.x`, `5.x`, `6.x` and `7.x`.
+Write integration tests against Elasticsearch, such as `8.x` and `9.x`.
 Works with `.NET Core` and `.NET 4.6` and up.
 
 Supports `dotnet xunit`, `dotnet test`, `xunit.console.runner` and tests will be runnable in your IDE through VSTest and jetBrains Rider.
@@ -68,7 +68,7 @@ public class ExampleTest : IClusterFixture<MyTestCluster>
 		//
 		// 1) We do not want to prescribe how to new up the client
 		//
-		// 2) We do not want Elastic.Xunit to depend on NEST. Elastic.Xunit can start 2.x, 5.x and 6.x clusters
+		// 2) We do not want Elastic.Xunit to depend on NEST. Elastic.Xunit can start clusters of any Elasticsearch version
 		//    and NEST Major.x is only tested and supported against Elasticsearch Major.x.
 		//
 		this.Client = cluster.GetOrAddClient(c =>
