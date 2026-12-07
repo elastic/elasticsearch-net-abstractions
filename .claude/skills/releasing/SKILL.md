@@ -26,9 +26,9 @@ Publishing is irreversible (it pushes to nuget.org), so only do it when the user
    gh release edit <version> -R elastic/elasticsearch-net-abstractions --draft=false
    ```
 
-That creates the tag on `master` (the bare version, never `v1.2.0`) and starts `ci.yml` (`release: published`): it builds
+That creates the tag on `master` (the bare version, never `v1.2.0`) and starts `release.yml` (`release: published`): it builds
 and tests the tag, and pushes the packages to nuget.org (short-lived key from trusted publishing). Watch it with
-`gh run list -R elastic/elasticsearch-net-abstractions --workflow ci.yml --limit 1`.
+`gh run list -R elastic/elasticsearch-net-abstractions --workflow release.yml --limit 1`.
 
 ## If the draft is wrong
 

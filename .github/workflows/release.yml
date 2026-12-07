@@ -161,7 +161,7 @@ jobs:
       if: github.event_name == 'push' && startswith(github.ref, 'refs/heads')
 
     # Trusted publishing: nuget.org matches the token against the policy of the user in NUGET_USER (this repository and
-    # ci.yml) and returns a key that expires after an hour, so the login runs right before the push.
+    # release.yml) and returns a key that expires after an hour, so the login runs right before the push.
     - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
       name: nuget.org login
       id: nuget-login
