@@ -26,7 +26,7 @@ modern .NET project. On .NET Framework, a project targeting `net472` is needed f
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
+    <PackageReference Include="Elastic.Clients.Elasticsearch" Version="9.6.0" />
     
     <!-- Optional, use a decent assertions library :)  -->
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
