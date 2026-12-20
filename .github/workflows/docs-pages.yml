@@ -28,7 +28,7 @@ jobs:
 
       - name: Build, validate and publish the docs
         id: deployment
-        uses: elastic/docs-builder/actions/publish@b0f54f183d1cda4cee1601950b0ed77b60965457 # v1.85.1
+        uses: elastic/docs-builder/actions/publish@55022cf7d4c0d15a31a9c242b4cb1d085e25b1d3 # v1.91.0
         with:
           # the repository is public: the site lives under /elasticsearch-net-abstractions/
           private: false
