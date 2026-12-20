@@ -19,15 +19,15 @@
     <PackageVersion Include="Nullean.Xunit.Partitions.v3" Version="0.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.v3.assert" Version="4.0.4" />
-    <PackageVersion Include="TUnit.Core" Version="1.90.6" />
-    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.6.0" />
+    <PackageVersion Include="TUnit.Core" Version="1.92.1" />
+    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.6.1" />
   </ItemGroup>
   <ItemGroup Label="Examples">
-    <PackageVersion Include="TUnit" Version="1.90.6" />
+    <PackageVersion Include="TUnit" Version="1.92.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
-    <PackageVersion Include="Elastic.Transport" Version="2.0.0" />
+    <PackageVersion Include="Elastic.Transport" Version="2.0.1" />
   </ItemGroup>
 </Project>
